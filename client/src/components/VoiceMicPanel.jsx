@@ -11,10 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import LockoutEscalation from './LockoutEscalation.jsx';
-import {
-  sendVoiceAudioQuery,
-  sendVoiceTextQuery,
-} from '../utils/api.js';
+import { sendVoiceTextQuery } from '../utils/api.js';
 import {
   getCachedAudio,
   setCachedAudio,
@@ -24,10 +21,7 @@ import {
   getLabels,
   getQuickVoiceChips,
 } from '../utils/i18n.js';
-import {
-  createBrowserSpeechRecognizer,
-  createLiveAudioRecorder,
-} from '../utils/speechCapture.js';
+import { createBrowserSpeechRecognizer } from '../utils/speechCapture.js';
 
 const CACHEABLE_ACTIONS = new Set([
   'TIMING_GUIDANCE',
@@ -38,7 +32,6 @@ const CACHEABLE_ACTIONS = new Set([
 export default function VoiceMicPanel({
   open,
   onClose,
-  health,
   language,
   activePrescription,
   isAwaitingCaregiverConfirm,
@@ -47,20 +40,16 @@ export default function VoiceMicPanel({
   onPrescriptionUpdated,
 }) {
   const labels = getLabels(language);
-  const isLiveStt = Boolean(health?.hasSarvamKey);
   const chips = getQuickVoiceChips(activePrescription, language);
 
   const [listening, setListening] = useState(false);
   const [processing, setProcessing] = useState(false);
-  const [audioLevel, setAudioLevel] = useState(0);
   const [interimText, setInterimText] = useState('');
   const [typedQuery, setTypedQuery] = useState('');
   const [micNotice, setMicNotice] = useState('');
-  const [sarvamKeyNotice, setSarvamKeyNotice] = useState('');
   const [response, setResponse] = useState(null);
   const [servedFromCache, setServedFromCache] = useState(false);
 
-  const recorderRef = useRef(null);
   const recognizerRef = useRef(null);
   const backchannelTimerRef = useRef(null);
 
@@ -73,16 +62,11 @@ export default function VoiceMicPanel({
 
   function cleanupCapture() {
     clearBackchannelTimer();
-    if (recorderRef.current) {
-      recorderRef.current.cancel();
-      recorderRef.current = null;
-    }
     if (recognizerRef.current) {
       recognizerRef.current.cancel();
       recognizerRef.current = null;
     }
     setListening(false);
-    setAudioLevel(0);
   }
 
   useEffect(() => {
@@ -111,17 +95,10 @@ export default function VoiceMicPanel({
 
   function handleQueryResult(res, { fromCache = false } = {}) {
     clearBackchannelTimer();
-    setSarvamKeyNotice('');
-
-    if (res?.keyMissing && res?.errorCode === 'SARVAM_KEY_NOT_SET') {
-      stopCurrentAudio();
-      setSarvamKeyNotice(res.message);
-      return;
-    }
 
     if (!res?.ok) {
       stopCurrentAudio();
-      setMicNotice(res?.message || 'Unable to process voice query.');
+      setMicNotice(res?.message || res?.error || 'Unable to process voice query.');
       return;
     }
 
@@ -137,8 +114,8 @@ export default function VoiceMicPanel({
       const cacheKey = `${activePrescription.id}:${res.matchedItem.id}:${language}:${res.actionType}`;
       setCachedAudio(cacheKey, {
         spokenText: res.spokenText,
-        audioBase64: res.audioBase64,
-        audioMimeType: res.audioMimeType,
+        audioBase64: null,
+        audioMimeType: null,
       });
     }
 
@@ -152,8 +129,6 @@ export default function VoiceMicPanel({
         previousTakenAt: prevTakenAt,
         spokenText: res.spokenText,
         englishSubtitle: res.spokenTextEn,
-        audioBase64: res.audioBase64,
-        audioMimeType: res.audioMimeType,
       });
     } else if (res.actionType === 'CALL_CLINIC') {
       onSafetyAlert({
@@ -165,16 +140,12 @@ export default function VoiceMicPanel({
         riskTier: res.matchedItem?.risk_tier,
         spokenText: res.spokenText,
         englishSubtitle: res.spokenTextEn,
-        audioBase64: res.audioBase64,
-        audioMimeType: res.audioMimeType,
       });
     }
 
-    if (res.spokenText || res.audioBase64) {
+    if (res.spokenText) {
       onPlayAudio({
         spokenText: res.spokenText,
-        audioBase64: res.audioBase64,
-        audioMimeType: res.audioMimeType,
         language,
       });
     }
@@ -193,7 +164,6 @@ export default function VoiceMicPanel({
     if (!activePrescription) return;
     setProcessing(true);
     setMicNotice('');
-    setSarvamKeyNotice('');
 
     scheduleSmartBackchannel(skipBackchannel);
 
@@ -213,65 +183,12 @@ export default function VoiceMicPanel({
     }
   }
 
-  async function dispatchAudioQuery(blob, wasSilent) {
-    if (!activePrescription) return;
-    if (wasSilent) {
-      await dispatchTextQuery('', { skipBackchannel: true });
-      return;
-    }
-
-    setProcessing(true);
-    setMicNotice('');
-    setSarvamKeyNotice('');
-    scheduleSmartBackchannel(false);
-
-    try {
-      const res = await sendVoiceAudioQuery(
-        blob,
-        activePrescription.id,
-        language
-      );
-      handleQueryResult(res);
-    } catch (err) {
-      clearBackchannelTimer();
-      stopCurrentAudio();
-      setMicNotice(err.message || 'Audio upload failed.');
-    } finally {
-      setProcessing(false);
-    }
-  }
-
-  async function handleStartMic() {
+  function handleStartMic() {
     if (!activePrescription || processing) return;
 
     stopCurrentAudio();
     setMicNotice('');
-    setSarvamKeyNotice('');
     setInterimText('');
-
-    if (isLiveStt) {
-      try {
-        setListening(true);
-        const recorder = await createLiveAudioRecorder({
-          silenceMs: 2500,
-          maxMs: 20000,
-          onLevel: (lvl) => setAudioLevel(lvl),
-          onAutoStop: ({ blob, wasSilent }) => {
-            recorderRef.current = null;
-            setListening(false);
-            setAudioLevel(0);
-            dispatchAudioQuery(blob, wasSilent);
-          },
-        });
-        recorderRef.current = recorder;
-      } catch {
-        setListening(false);
-        setMicNotice(
-          'Microphone unavailable — tap any Quick-Test Voice Chip or type below.'
-        );
-      }
-      return;
-    }
 
     const recognizer = createBrowserSpeechRecognizer({
       language,
@@ -312,10 +229,6 @@ export default function VoiceMicPanel({
   }
 
   function handleDoneSpeaking() {
-    if (recorderRef.current) {
-      recorderRef.current.stop();
-      return;
-    }
     if (recognizerRef.current) {
       recognizerRef.current.stop();
     }
@@ -334,8 +247,6 @@ export default function VoiceMicPanel({
         setServedFromCache(true);
         onPlayAudio({
           spokenText: cached.spokenText,
-          audioBase64: cached.audioBase64,
-          audioMimeType: cached.audioMimeType,
           language,
         });
         return;
@@ -343,8 +254,6 @@ export default function VoiceMicPanel({
     }
     onPlayAudio({
       spokenText: response.spokenText,
-      audioBase64: response.audioBase64,
-      audioMimeType: response.audioMimeType,
       language,
     });
   }
@@ -361,7 +270,6 @@ export default function VoiceMicPanel({
       aria-label="Voice Assistant"
     >
       <div className="w-full max-w-[430px] max-h-[92vh] bg-sky-50/40 rounded-t-3xl shadow-2xl border-x border-t border-sky-200 flex flex-col overflow-hidden">
-        {/* Header */}
         <div className="bg-white border-b border-sky-100 px-4 py-4 flex items-center justify-between gap-3">
           <div className="min-w-0 space-y-1">
             <h2 className="text-lg font-bold text-slate-900 leading-snug truncate">
@@ -375,7 +283,7 @@ export default function VoiceMicPanel({
                 {language}
               </span>
               <span className="text-xs font-semibold bg-sky-600 text-white px-2.5 py-0.5 rounded-full">
-                {isLiveStt ? 'Sarvam Live' : 'Demo Voice'}
+                Local Voice
               </span>
             </div>
           </div>
@@ -437,20 +345,14 @@ export default function VoiceMicPanel({
                     {labels.voiceListeningSub}
                   </p>
 
-                  {/* 7-Bar Audio Level Meter */}
                   <div className="flex items-end justify-center gap-1.5 h-8 pt-1">
-                    {bars.map((scale, idx) => {
-                      const activeHeight = isLiveStt
-                        ? Math.max(20, Math.round((audioLevel * scale + 0.15) * 100))
-                        : Math.max(25, Math.round((0.35 + scale * 0.4) * 100));
-                      return (
-                        <span
-                          key={idx}
-                          style={{ height: `${Math.min(100, activeHeight)}%` }}
-                          className="w-2 rounded-full bg-sky-500 transition-all duration-100"
-                        />
-                      );
-                    })}
+                    {bars.map((scale, idx) => (
+                      <span
+                        key={idx}
+                        style={{ height: `${Math.round((0.35 + scale * 0.45) * 100)}%` }}
+                        className="w-2 rounded-full bg-sky-500 transition-all duration-100"
+                      />
+                    ))}
                   </div>
 
                   {interimText && (
@@ -478,15 +380,8 @@ export default function VoiceMicPanel({
                 {micNotice}
               </div>
             )}
-
-            {sarvamKeyNotice && (
-              <div className="w-full rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-950 text-left">
-                {sarvamKeyNotice}
-              </div>
-            )}
           </div>
 
-          {/* Structured Clinical Response Card */}
           {response && (
             <div className="space-y-3">
               {response.actionType === 'BLOCK_DOUBLE_DOSE' ? (
@@ -527,11 +422,7 @@ export default function VoiceMicPanel({
                     </div>
 
                     <span className="text-xs font-semibold bg-sky-50 border border-sky-200 text-sky-700 px-2.5 py-0.5 rounded-full">
-                      {servedFromCache
-                        ? 'Cached (<200ms)'
-                        : response.ttsFallback === 'sarvam'
-                          ? 'Sarvam Bulbul V4'
-                          : 'Browser Voice'}
+                      {servedFromCache ? 'Cached (<200ms)' : 'Browser Voice'}
                     </span>
                   </div>
 

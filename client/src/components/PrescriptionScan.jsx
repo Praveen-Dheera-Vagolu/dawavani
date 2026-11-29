@@ -2,16 +2,74 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Camera,
   CheckCircle2,
+  FilePlus2,
   FileText,
-  Info,
   Loader2,
+  Plus,
   ShieldCheck,
+  Trash2,
   X,
 } from 'lucide-react';
-import { scanPrescriptionImage, selectSamplePrescription } from '../utils/api.js';
+import {
+  selectSamplePrescription,
+  submitLocalPrescription,
+} from '../utils/api.js';
 import { getLabels } from '../utils/i18n.js';
 
 const MAX_CANVAS_WIDTH = 1280;
+
+const QUICK_MEDICINE_PRESETS = [
+  {
+    brand_name: 'Tab Pan-D',
+    salt_name: 'pantoprazole + domperidone',
+    strength: '40mg',
+    appearance: 'yellow capsule',
+    aliases: 'peeli goli,yellow capsule,gas,acidity',
+    frequency_raw: '',
+    meal_raw: '',
+    ocr_confidence: 95,
+  },
+  {
+    brand_name: 'Tab Ibuprofen',
+    salt_name: 'ibuprofen',
+    strength: '400mg',
+    appearance: 'pink oval tablet',
+    aliases: 'bukhar,dard,fever,pain,gulabi goli',
+    frequency_raw: '0-1-0',
+    meal_raw: 'PC',
+    ocr_confidence: 94,
+  },
+  {
+    brand_name: 'Tab Glycomet',
+    salt_name: 'metformin',
+    strength: '500mg',
+    appearance: 'round white tablet',
+    aliases: 'sugar,safed goli,white tablet',
+    frequency_raw: '1-0-0',
+    meal_raw: 'PC',
+    ocr_confidence: 95,
+  },
+  {
+    brand_name: 'Tab Telma',
+    salt_name: 'telmisartan',
+    strength: '40mg',
+    appearance: 'small white tablet',
+    aliases: 'bp,blood pressure,choti goli',
+    frequency_raw: '1-0-0',
+    meal_raw: 'PC',
+    ocr_confidence: 90,
+  },
+  {
+    brand_name: 'Tab Prednisolone',
+    salt_name: 'prednisolone',
+    strength: '10mg',
+    appearance: 'small flat white tablet',
+    aliases: 'steroid,sujan,swelling',
+    frequency_raw: '',
+    meal_raw: '',
+    ocr_confidence: 68,
+  },
+];
 
 export default function PrescriptionScan({
   prescriptions,
@@ -29,8 +87,16 @@ export default function PrescriptionScan({
   const [switchingKey, setSwitchingKey] = useState(null);
   const [hasPreviewImage, setHasPreviewImage] = useState(false);
   const [maskHeader, setMaskHeader] = useState(true);
+  const [builderOpen, setBuilderOpen] = useState(false);
+  const [clinicName, setClinicName] = useState('Local OPD Clinic');
+  const [clinicPhone, setClinicPhone] = useState('+91-40-27891011');
+  const [draftItems, setDraftItems] = useState([QUICK_MEDICINE_PRESETS[0]]);
+  const [customBrand, setCustomBrand] = useState('');
+  const [customSalt, setCustomSalt] = useState('');
+  const [customStrength, setCustomStrength] = useState('');
+  const [customFreq, setCustomFreq] = useState('');
+  const [customClarity, setCustomClarity] = useState('95');
   const [scanning, setScanning] = useState(false);
-  const [demoNotice, setDemoNotice] = useState(null);
   const [uploadError, setUploadError] = useState('');
 
   useEffect(() => {
@@ -64,7 +130,6 @@ export default function PrescriptionScan({
   }, [hasPreviewImage, maskHeader]);
 
   async function handleSelectFixture(rx) {
-    setDemoNotice(null);
     setUploadError('');
 
     if (!rx.sample_key) {
@@ -81,11 +146,9 @@ export default function PrescriptionScan({
         onSelectPrescription(rx);
       }
 
-      if (res?.spokenText || res?.audioBase64) {
+      if (res?.spokenText) {
         onPlayAudio({
           spokenText: res.spokenText,
-          audioBase64: res.audioBase64,
-          audioMimeType: res.audioMimeType,
           language,
         });
       }
@@ -100,7 +163,6 @@ export default function PrescriptionScan({
     const file = event.target.files?.[0];
     if (!file) return;
 
-    setDemoNotice(null);
     setUploadError('');
 
     const objectUrl = URL.createObjectURL(file);
@@ -109,6 +171,7 @@ export default function PrescriptionScan({
       URL.revokeObjectURL(objectUrl);
       loadedImageRef.current = img;
       setHasPreviewImage(true);
+      setBuilderOpen(true);
     };
     img.onerror = () => {
       URL.revokeObjectURL(objectUrl);
@@ -117,63 +180,92 @@ export default function PrescriptionScan({
     img.src = objectUrl;
   }
 
-  function clearPreview() {
+  function clearBuilder() {
     loadedImageRef.current = null;
     setHasPreviewImage(false);
-    setDemoNotice(null);
+    setBuilderOpen(false);
     setUploadError('');
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
   }
 
-  async function handleConfirmScan() {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
+  function handleAddPreset(preset) {
+    setDraftItems((prev) => [...prev, { ...preset }]);
+  }
+
+  function handleAddCustomMedicine() {
+    if (!customBrand.trim() || !customSalt.trim()) {
+      setUploadError('Enter both Brand Name and Active Salt to add a medicine.');
+      return;
+    }
+    setUploadError('');
+    setDraftItems((prev) => [
+      ...prev,
+      {
+        brand_name: customBrand.trim(),
+        salt_name: customSalt.trim().toLowerCase(),
+        strength: customStrength.trim(),
+        appearance: 'tablet',
+        aliases: `${customBrand.trim().toLowerCase()},${customSalt.trim().toLowerCase()}`,
+        frequency_raw: customFreq,
+        meal_raw: customFreq === 'AC' ? 'AC' : customFreq ? 'PC' : '',
+        ocr_confidence: Number(customClarity) || 95,
+      },
+    ]);
+    setCustomBrand('');
+    setCustomSalt('');
+    setCustomStrength('');
+    setCustomFreq('');
+  }
+
+  async function handleConfirmLocalSave() {
+    if (draftItems.length === 0) {
+      setUploadError('Add at least one medicine to evaluate.');
+      return;
+    }
 
     setScanning(true);
-    setDemoNotice(null);
     setUploadError('');
 
     try {
-      const blob = await new Promise((resolve) =>
-        canvas.toBlob(resolve, 'image/jpeg', 0.88)
-      );
-      if (!blob) {
-        throw new Error('Failed to encode prescription image.');
+      let imageBlob = null;
+      if (hasPreviewImage && canvasRef.current) {
+        imageBlob = await new Promise((resolve) =>
+          canvasRef.current.toBlob(resolve, 'image/jpeg', 0.88)
+        );
       }
 
-      const result = await scanPrescriptionImage(blob, language);
-
-      if (result?.keyMissing && result?.errorCode === 'GEMINI_KEY_NOT_SET') {
-        setDemoNotice(result.message);
-        return;
-      }
+      const result = await submitLocalPrescription({
+        clinicName,
+        clinicPhone,
+        items: draftItems,
+        imageBlob,
+        language,
+      });
 
       if (result?.ok && result?.prescription) {
-        clearPreview();
+        clearBuilder();
         onNewPrescriptionScanned(result.prescription);
-        if (result.spokenText || result.audioBase64) {
+        if (result.spokenText) {
           onPlayAudio({
             spokenText: result.spokenText,
-            audioBase64: result.audioBase64,
-            audioMimeType: result.audioMimeType,
             language,
           });
         }
         return;
       }
 
-      setUploadError(result?.message || 'Unable to scan prescription image.');
+      setUploadError(result?.message || result?.error || 'Unable to save prescription.');
     } catch (err) {
-      setUploadError(err.message || 'Upload failed.');
+      setUploadError(err.message || 'Save failed.');
     } finally {
       setScanning(false);
     }
   }
 
   return (
-    <section className="space-y-3" aria-label="Prescriptions and Scan">
+    <section className="space-y-3" aria-label="Prescriptions and Local Scan">
       <div className="flex items-center justify-between gap-2">
         <div>
           <h2 className="text-base font-bold text-slate-900 leading-snug">
@@ -252,76 +344,206 @@ export default function PrescriptionScan({
         })}
       </div>
 
-      {/* Upload Prescription Photo Button */}
-      <div>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          onChange={handleFileChange}
-          className="hidden"
-          id="rx-photo-upload"
-        />
-        <label
-          htmlFor="rx-photo-upload"
-          className="w-full min-h-16 rounded-2xl border border-dashed border-sky-400 bg-white hover:bg-sky-50 px-4 py-3 flex items-center justify-center gap-3 cursor-pointer transition shadow-sm"
+      {/* Upload Photo (DPDP Shield) OR Open Local Prescription Builder */}
+      <div className="grid grid-cols-2 gap-2.5">
+        <div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            onChange={handleFileChange}
+            className="hidden"
+            id="rx-photo-upload"
+          />
+          <label
+            htmlFor="rx-photo-upload"
+            className="w-full min-h-16 rounded-2xl border border-dashed border-sky-400 bg-white hover:bg-sky-50 px-3 py-3 flex flex-col items-center justify-center gap-1 cursor-pointer transition shadow-sm text-center"
+          >
+            <Camera className="w-5 h-5 text-sky-600" />
+            <span className="text-xs font-bold text-slate-900 leading-snug">
+              Attach Slip Photo
+            </span>
+          </label>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setBuilderOpen((prev) => !prev)}
+          className="w-full min-h-16 rounded-2xl border border-sky-200 bg-sky-50 hover:bg-sky-100 px-3 py-3 flex flex-col items-center justify-center gap-1 cursor-pointer transition shadow-sm text-center"
         >
-          <Camera className="w-5 h-5 text-sky-600 shrink-0" />
-          <div className="text-left">
-            <div className="text-sm font-bold text-slate-900 leading-snug">
-              {labels.uploadBtn}
-            </div>
-            <div className="text-xs font-medium text-sky-700">
-              {labels.uploadBtnSub}
-            </div>
-          </div>
-        </label>
+          <FilePlus2 className="w-5 h-5 text-sky-600" />
+          <span className="text-xs font-bold text-slate-900 leading-snug">
+            Enter Slip Locally
+          </span>
+        </button>
       </div>
 
-      {/* Client-Side DPDP PII Redaction Preview & Confirm */}
-      {hasPreviewImage && (
+      {/* Local Prescription Builder + Optional DPDP Masked Image */}
+      {builderOpen && (
         <div className="rounded-2xl border border-sky-200 bg-white p-4 space-y-3 shadow-sm">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
               <ShieldCheck className="w-5 h-5 text-sky-600 shrink-0" />
-              <span>DPDP Preview</span>
+              <span>Local Prescription Builder</span>
             </div>
             <button
               type="button"
-              onClick={clearPreview}
+              onClick={clearBuilder}
               className="p-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-slate-700 cursor-pointer"
-              aria-label="Discard selected photo"
+              aria-label="Close prescription builder"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
-          <canvas
-            ref={canvasRef}
-            className="w-full rounded-xl border border-sky-100 bg-slate-50 max-h-64 object-contain"
-          />
-
-          <label className="flex items-start gap-3 p-3 rounded-xl bg-sky-50/70 border border-sky-200 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={maskHeader}
-              onChange={(e) => setMaskHeader(e.target.checked)}
-              className="w-5 h-5 mt-0.5 accent-sky-600 shrink-0"
-            />
-            <div className="space-y-0.5">
-              <div className="text-sm font-bold text-slate-900">
-                {labels.privacyMaskToggle}
-              </div>
-              <div className="text-xs font-medium text-slate-600">
-                {labels.privacyMaskSub}
-              </div>
+          {hasPreviewImage && (
+            <div className="space-y-2.5">
+              <canvas
+                ref={canvasRef}
+                className="w-full rounded-xl border border-sky-100 bg-slate-50 max-h-56 object-contain"
+              />
+              <label className="flex items-start gap-3 p-3 rounded-xl bg-sky-50/70 border border-sky-200 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={maskHeader}
+                  onChange={(e) => setMaskHeader(e.target.checked)}
+                  className="w-5 h-5 mt-0.5 accent-sky-600 shrink-0"
+                />
+                <div className="space-y-0.5">
+                  <div className="text-sm font-bold text-slate-900">
+                    {labels.privacyMaskToggle}
+                  </div>
+                  <div className="text-xs font-medium text-slate-600">
+                    {labels.privacyMaskSub}
+                  </div>
+                </div>
+              </label>
             </div>
-          </label>
+          )}
+
+          {/* Clinic Details */}
+          <div className="grid grid-cols-2 gap-2.5">
+            <input
+              type="text"
+              value={clinicName}
+              onChange={(e) => setClinicName(e.target.value)}
+              placeholder="Clinic Name"
+              className="min-h-11 rounded-xl border border-sky-200 px-3 text-xs font-semibold text-slate-900 focus:outline-none focus:border-sky-500"
+            />
+            <input
+              type="text"
+              value={clinicPhone}
+              onChange={(e) => setClinicPhone(e.target.value)}
+              placeholder="Clinic Phone"
+              className="min-h-11 rounded-xl border border-sky-200 px-3 text-xs font-semibold text-slate-900 focus:outline-none focus:border-sky-500"
+            />
+          </div>
+
+          {/* Quick Indian OPD Medicine Presets */}
+          <div className="space-y-1.5">
+            <div className="text-xs font-bold text-slate-600">
+              Tap to Add Indian OPD Medicines:
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {QUICK_MEDICINE_PRESETS.map((preset) => (
+                <button
+                  key={preset.brand_name}
+                  type="button"
+                  onClick={() => handleAddPreset(preset)}
+                  className="text-xs font-bold bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 px-2.5 py-1.5 rounded-full cursor-pointer"
+                >
+                  + {preset.brand_name}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Custom Medicine Mini-Form */}
+          <div className="rounded-xl bg-sky-50/50 border border-sky-100 p-3 space-y-2">
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="text"
+                value={customBrand}
+                onChange={(e) => setCustomBrand(e.target.value)}
+                placeholder="Brand (e.g. Tab Dolo)"
+                className="min-h-10 rounded-lg border border-sky-200 bg-white px-2.5 text-xs font-medium text-slate-900"
+              />
+              <input
+                type="text"
+                value={customSalt}
+                onChange={(e) => setCustomSalt(e.target.value)}
+                placeholder="Salt (e.g. paracetamol)"
+                className="min-h-10 rounded-lg border border-sky-200 bg-white px-2.5 text-xs font-medium text-slate-900"
+              />
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <input
+                type="text"
+                value={customStrength}
+                onChange={(e) => setCustomStrength(e.target.value)}
+                placeholder="650mg"
+                className="min-h-10 rounded-lg border border-sky-200 bg-white px-2.5 text-xs font-medium text-slate-900"
+              />
+              <select
+                value={customFreq}
+                onChange={(e) => setCustomFreq(e.target.value)}
+                className="min-h-10 rounded-lg border border-sky-200 bg-white px-2 text-xs font-medium text-slate-900"
+              >
+                <option value="">Timing Omitted</option>
+                <option value="1-0-0">1-0-0 (Morning)</option>
+                <option value="1-0-1">1-0-1 (BD)</option>
+                <option value="0-0-1">0-0-1 (Night)</option>
+                <option value="AC">AC (Before Food)</option>
+              </select>
+              <select
+                value={customClarity}
+                onChange={(e) => setCustomClarity(e.target.value)}
+                className="min-h-10 rounded-lg border border-sky-200 bg-white px-2 text-xs font-medium text-slate-900"
+              >
+                <option value="95">Clear (95%)</option>
+                <option value="88">LASA Check (88%)</option>
+                <option value="68">Blurry (68%)</option>
+              </select>
+            </div>
+            <button
+              type="button"
+              onClick={handleAddCustomMedicine}
+              className="w-full min-h-10 rounded-xl bg-white hover:bg-sky-50 border border-sky-300 text-sky-900 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Custom Medicine</span>
+            </button>
+          </div>
+
+          {/* Staged Medicines */}
+          <div className="space-y-1.5">
+            {draftItems.map((item, idx) => (
+              <div
+                key={`${item.brand_name}-${idx}`}
+                className="rounded-xl border border-sky-100 bg-white px-3 py-2 flex items-center justify-between gap-2 text-xs"
+              >
+                <div className="min-w-0">
+                  <span className="font-bold text-slate-900">{item.brand_name}</span>{' '}
+                  <span className="text-slate-600">({item.salt_name})</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraftItems((prev) => prev.filter((_, i) => i !== idx))
+                  }
+                  className="p-1 text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+                  aria-label="Remove item"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
 
           <button
             type="button"
-            onClick={handleConfirmScan}
+            onClick={handleConfirmLocalSave}
             disabled={scanning}
             className="w-full min-h-16 rounded-2xl bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white px-4 py-3 flex items-center justify-center gap-3 cursor-pointer shadow-sm transition"
           >
@@ -332,30 +554,13 @@ export default function PrescriptionScan({
             )}
             <div className="text-left">
               <div className="text-base font-bold leading-snug">
-                {labels.confirmScanBtn}
+                Save & Evaluate Locally
               </div>
               <div className="text-xs font-medium text-sky-100">
-                {labels.confirmScanSub}
+                Runs 4 Clinical Safety Gates with DawaVani Key
               </div>
             </div>
           </button>
-        </div>
-      )}
-
-      {/* Calm Zero-Key Demo Card */}
-      {demoNotice && (
-        <div
-          role="status"
-          className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 flex items-start gap-3"
-        >
-          <Info className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-          <div className="space-y-1 text-sm">
-            <div className="font-bold">Demo Mode — Live OCR Key Optional</div>
-            <p className="font-medium leading-snug">{demoNotice}</p>
-            <p className="text-xs font-medium text-amber-800">
-              Tap any of the 3 pre-loaded prescriptions above to test all clinical safety gates.
-            </p>
-          </div>
         </div>
       )}
 

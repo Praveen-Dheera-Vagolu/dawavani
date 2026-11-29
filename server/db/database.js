@@ -173,6 +173,16 @@ function createSchema(db) {
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
       FOREIGN KEY (prescription_id) REFERENCES prescriptions(id) ON DELETE CASCADE
     );
+
+    CREATE TABLE IF NOT EXISTS api_keys (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      key_prefix TEXT NOT NULL,
+      key_hash TEXT NOT NULL UNIQUE,
+      label TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      last_used_at TEXT,
+      revoked INTEGER NOT NULL DEFAULT 0
+    );
   `);
 }
 

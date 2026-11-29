@@ -1,16 +1,15 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   AlertTriangle,
-  Camera,
   CheckCircle2,
-  Info,
   Loader2,
   Phone,
   ScanLine,
+  Send,
   Volume2,
   X,
 } from 'lucide-react';
-import { verifyStripFixture, verifyStripImage } from '../utils/api.js';
+import { verifyStripFixture, verifyStripText } from '../utils/api.js';
 import { getLabels } from '../utils/i18n.js';
 
 const DEMO_FIXTURES = [
@@ -31,35 +30,6 @@ const DEMO_FIXTURES = [
   },
 ];
 
-async function downscaleImageToJpegBlob(file) {
-  const objectUrl = URL.createObjectURL(file);
-  try {
-    const img = await new Promise((resolve, reject) => {
-      const el = new Image();
-      el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error('Could not read strip image.'));
-      el.src = objectUrl;
-    });
-
-    const maxWidth = 1280;
-    const width = Math.min(img.width, maxWidth);
-    const height = Math.max(1, Math.round(img.height * (width / img.width)));
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(img, 0, 0, width, height);
-
-    const blob = await new Promise((resolve) =>
-      canvas.toBlob(resolve, 'image/jpeg', 0.88)
-    );
-    if (!blob) throw new Error('Failed to encode strip image.');
-    return blob;
-  } finally {
-    URL.revokeObjectURL(objectUrl);
-  }
-}
-
 export default function StripVerifierModal({
   open,
   onClose,
@@ -69,11 +39,9 @@ export default function StripVerifierModal({
   onAuditUpdated,
 }) {
   const labels = getLabels(language);
-  const fileInputRef = useRef(null);
-
   const [loading, setLoading] = useState(false);
+  const [foilInput, setFoilInput] = useState('');
   const [result, setResult] = useState(null);
-  const [demoNotice, setDemoNotice] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
   if (!open) return null;
@@ -81,7 +49,6 @@ export default function StripVerifierModal({
   async function handleFixtureClick(fixtureKey) {
     if (!activePrescription) return;
     setLoading(true);
-    setDemoNotice('');
     setErrorMsg('');
 
     try {
@@ -91,11 +58,9 @@ export default function StripVerifierModal({
         language
       );
       setResult(res);
-      if (res?.spokenText || res?.audioBase64) {
+      if (res?.spokenText) {
         onPlayAudio({
           spokenText: res.spokenText,
-          audioBase64: res.audioBase64,
-          audioMimeType: res.audioMimeType,
           language,
         });
       }
@@ -109,34 +74,24 @@ export default function StripVerifierModal({
     }
   }
 
-  async function handleImageUpload(event) {
-    const file = event.target.files?.[0];
-    if (!file || !activePrescription) return;
+  async function handleCustomFoilSubmit(e) {
+    e.preventDefault();
+    const text = foilInput.trim();
+    if (!text || !activePrescription) return;
 
     setLoading(true);
-    setDemoNotice('');
     setErrorMsg('');
-    setResult(null);
 
     try {
-      const blob = await downscaleImageToJpegBlob(file);
-      const res = await verifyStripImage(
-        blob,
-        activePrescription.id,
-        language
-      );
-
-      if (res?.keyMissing && res?.errorCode === 'GEMINI_KEY_NOT_SET') {
-        setDemoNotice(res.message);
-        return;
-      }
-
+      const res = await verifyStripText({
+        foilText: text,
+        prescriptionId: activePrescription.id,
+        language,
+      });
       setResult(res);
-      if (res?.spokenText || res?.audioBase64) {
+      if (res?.spokenText) {
         onPlayAudio({
           spokenText: res.spokenText,
-          audioBase64: res.audioBase64,
-          audioMimeType: res.audioMimeType,
           language,
         });
       }
@@ -144,12 +99,9 @@ export default function StripVerifierModal({
         onAuditUpdated?.();
       }
     } catch (err) {
-      setErrorMsg(err.message || 'Strip upload failed.');
+      setErrorMsg(err.message || 'Strip verification failed.');
     } finally {
       setLoading(false);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
     }
   }
 
@@ -165,7 +117,6 @@ export default function StripVerifierModal({
       aria-label="Blister Strip Salt Verifier"
     >
       <div className="w-full max-w-[430px] max-h-[90vh] bg-white rounded-t-3xl shadow-2xl border-x border-t border-sky-200 flex flex-col overflow-hidden">
-        {/* Header */}
         <div className="bg-white border-b border-sky-100 px-4 py-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center shrink-0">
@@ -192,7 +143,6 @@ export default function StripVerifierModal({
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
-          {/* Result Card */}
           {result && (
             <div
               role="status"
@@ -252,8 +202,6 @@ export default function StripVerifierModal({
                 onClick={() =>
                   onPlayAudio({
                     spokenText: result.spokenText,
-                    audioBase64: result.audioBase64,
-                    audioMimeType: result.audioMimeType,
                     language,
                   })
                 }
@@ -283,28 +231,40 @@ export default function StripVerifierModal({
             </div>
           )}
 
-          {demoNotice && (
-            <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 flex items-start gap-3 text-sm">
-              <Info className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <p className="font-bold">{demoNotice}</p>
-                <p className="text-xs font-medium text-amber-800">
-                  Use the 3 Zero-Key Quick-Test Strip presets below to test salt matching and mismatch alerts.
-                </p>
-              </div>
-            </div>
-          )}
-
           {errorMsg && (
             <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-xs font-semibold text-amber-950">
               {errorMsg}
             </div>
           )}
 
-          {/* Zero-Key Quick-Test Strip Fixtures */}
+          {/* Local Strip Salt Text Check */}
+          <form onSubmit={handleCustomFoilSubmit} className="space-y-2">
+            <label className="block text-xs font-bold text-slate-600 uppercase tracking-wide">
+              Enter Blister Foil Label or Salt
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={foilInput}
+                onChange={(e) => setFoilInput(e.target.value)}
+                placeholder="e.g. Brufen 400 (Ibuprofen IP 400mg)"
+                className="flex-1 min-h-12 rounded-xl border border-sky-200 bg-white px-3.5 text-sm font-medium text-slate-900 focus:outline-none focus:border-sky-500"
+              />
+              <button
+                type="submit"
+                disabled={loading || !foilInput.trim()}
+                className="min-h-12 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white font-bold flex items-center justify-center cursor-pointer"
+                aria-label="Verify typed strip text"
+              >
+                <Send className="w-5 h-5" />
+              </button>
+            </div>
+          </form>
+
+          {/* Local Quick-Test Strip Presets */}
           <div className="space-y-2.5">
             <h3 className="text-xs font-bold text-slate-600 uppercase tracking-wide">
-              {labels.stripFixturesTitle}
+              Quick-Test Strip Presets
             </h3>
             <div className="space-y-2.5">
               {DEMO_FIXTURES.map((fixture) => (
@@ -327,33 +287,6 @@ export default function StripVerifierModal({
                 </button>
               ))}
             </div>
-          </div>
-
-          {/* Live Strip Photo Upload */}
-          <div>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              capture="environment"
-              onChange={handleImageUpload}
-              className="hidden"
-              id="strip-photo-upload"
-            />
-            <label
-              htmlFor="strip-photo-upload"
-              className="w-full min-h-16 rounded-2xl border border-dashed border-sky-400 bg-sky-50/40 hover:bg-sky-50 px-4 py-3 flex items-center justify-center gap-3 cursor-pointer transition"
-            >
-              <Camera className="w-5 h-5 text-sky-600 shrink-0" />
-              <div className="text-left">
-                <div className="text-sm font-bold text-slate-900 leading-snug">
-                  {labels.stripUploadBtn}
-                </div>
-                <div className="text-xs font-medium text-sky-700">
-                  {labels.stripUploadSub}
-                </div>
-              </div>
-            </label>
           </div>
         </div>
       </div>

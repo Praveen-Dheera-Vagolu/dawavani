@@ -8,6 +8,7 @@ import multer from 'multer';
 
 import { initDatabase } from './db/database.js';
 import healthRouter from './routes/health.js';
+import keysRouter from './routes/keys.js';
 import prescriptionsRouter from './routes/prescriptions.js';
 import voiceRouter from './routes/voice.js';
 import dosesRouter from './routes/doses.js';
@@ -24,6 +25,7 @@ app.use(cors());
 app.use(express.json());
 
 app.use('/api/health', healthRouter);
+app.use('/api/keys', keysRouter);
 app.use('/api/prescriptions', prescriptionsRouter);
 app.use('/api/voice', voiceRouter);
 app.use('/api/doses', dosesRouter);

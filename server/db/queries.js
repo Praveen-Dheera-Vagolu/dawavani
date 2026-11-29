@@ -271,3 +271,59 @@ export function resetTodayDosesAndAudits(prescriptionId, todayIST = getTodayISTD
 
   return { clearedDoseLogs, clearedAuditEvents };
 }
+
+/**
+ * Stores a hashed DawaVani API key in SQLite and returns the public metadata row.
+ */
+export function createApiKeyRecord({ keyPrefix, keyHash, label = 'Browser Kiosk Key' }) {
+  const db = getDb();
+  const result = db
+    .prepare(
+      'INSERT INTO api_keys (key_prefix, key_hash, label) VALUES (?, ?, ?)'
+    )
+    .run(keyPrefix, keyHash, String(label || 'Browser Kiosk Key').slice(0, 80));
+
+  return db
+    .prepare(
+      'SELECT id, key_prefix, label, created_at, last_used_at, revoked FROM api_keys WHERE id = ?'
+    )
+    .get(Number(result.lastInsertRowid));
+}
+
+/**
+ * Looks up an active (non-revoked) DawaVani API key by its SHA-256 hash.
+ */
+export function findActiveApiKeyByHash(keyHash) {
+  const db = getDb();
+  const row = db
+    .prepare(
+      'SELECT id, key_prefix, label, created_at, last_used_at, revoked FROM api_keys WHERE key_hash = ? AND revoked = 0'
+    )
+    .get(keyHash);
+  return row ?? null;
+}
+
+export function touchApiKeyUsage(id) {
+  const db = getDb();
+  db.prepare(
+    "UPDATE api_keys SET last_used_at = datetime('now') WHERE id = ?"
+  ).run(id);
+}
+
+export function listApiKeyRecords() {
+  const db = getDb();
+  return db
+    .prepare(
+      'SELECT id, key_prefix, label, created_at, last_used_at, revoked FROM api_keys WHERE revoked = 0 ORDER BY id DESC'
+    )
+    .all();
+}
+
+export function revokeApiKeyById(id) {
+  const db = getDb();
+  const res = db
+    .prepare('UPDATE api_keys SET revoked = 1 WHERE id = ? AND revoked = 0')
+    .run(id);
+  return Number(res.changes ?? 0) > 0;
+}
+

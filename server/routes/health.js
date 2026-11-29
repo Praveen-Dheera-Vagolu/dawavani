@@ -4,13 +4,13 @@ import { getRuntimeConfig } from '../utils/config.js';
 const router = Router();
 
 router.get('/', (_req, res) => {
-  const { mode, hasGeminiKey, hasSarvamKey } = getRuntimeConfig();
+  const { mode, authProvider, hasEnvMasterKey } = getRuntimeConfig();
 
   res.json({
     status: 'ok',
     mode,
-    hasGeminiKey,
-    hasSarvamKey,
+    authProvider,
+    hasEnvMasterKey,
     timestamp: new Date().toISOString(),
   });
 });

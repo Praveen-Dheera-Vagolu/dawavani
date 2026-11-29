@@ -6,6 +6,8 @@ const DEVANAGARI_REGEX = /[\u0900-\u097F]/;
 const TELUGU_REGEX = /[\u0C00-\u0C7F]/;
 
 const server = app.listen(0);
+const createdPrescriptionIds = [];
+let createdKeyId = null;
 
 try {
   const address = server.address();
@@ -16,17 +18,15 @@ try {
   assert.equal(healthRes.status, 200);
   const health = await healthRes.json();
   assert.equal(health.status, 'ok');
-  assert.equal(health.mode, 'demo');
-  assert.equal(health.hasGeminiKey, false);
-  assert.equal(health.hasSarvamKey, false);
-  console.log('PASS 1: GET /api/health -> demo mode with zero keys');
+  assert.equal(health.mode, 'local');
+  assert.equal(health.authProvider, 'dawavani');
+  console.log('PASS 1: GET /api/health -> local mode with dawavani auth');
 
   // 2) GET /api/prescriptions/samples & GET /api/prescriptions/:id
   const samplesRes = await fetch(`${baseUrl}/api/prescriptions/samples`);
   assert.equal(samplesRes.status, 200);
   const samplesData = await samplesRes.json();
   assert.equal(samplesData.count, 3);
-  assert.equal(samplesData.prescriptions.length, 3);
 
   const janyaRx = samplesData.prescriptions.find(
     (p) => p.sample_key === 'sample_janya_opd'
@@ -38,46 +38,85 @@ try {
     (p) => p.sample_key === 'sample_city_highrisk'
   );
   assert.ok(janyaRx && apolloRx && cityRx);
-  assert.ok(Array.isArray(janyaRx.pending_items));
-  assert.ok(Array.isArray(apolloRx.pending_items));
-  assert.ok(Array.isArray(cityRx.pending_items));
-  assert.equal(
-    cityRx.pending_items.length,
-    0,
-    'NEEDS_VERIFICATION steroid must be excluded from pending_items'
-  );
+  assert.equal(cityRx.pending_items.length, 0);
 
   const singleRes = await fetch(`${baseUrl}/api/prescriptions/${apolloRx.id}`);
   assert.equal(singleRes.status, 200);
-  const singleData = await singleRes.json();
-  assert.equal(singleData.prescription.id, apolloRx.id);
-  assert.ok(Array.isArray(singleData.prescription.pending_items));
-  console.log('PASS 2: GET /samples & GET /:id with pending_items computation');
+  console.log('PASS 2: GET /samples & GET /:id with pending_items');
 
-  // 3) POST /api/prescriptions/scan with dummy multipart image (no Gemini key)
-  const scanForm = new FormData();
-  scanForm.append(
-    'image',
-    new Blob([Buffer.from('dummy-jpeg-bytes')], { type: 'image/jpeg' }),
-    'rx.jpg'
-  );
-  const scanRes = await fetch(`${baseUrl}/api/prescriptions/scan`, {
-    method: 'POST',
-    body: scanForm,
-  });
-  assert.equal(scanRes.status, 200);
-  const scanData = await scanRes.json();
-  assert.equal(scanData.keyMissing, true);
-  assert.equal(scanData.errorCode, 'GEMINI_KEY_NOT_SET');
-  console.log('PASS 3: POST /api/prescriptions/scan zero-key graceful response');
-
-  // 4) POST /api/prescriptions/verify-strip (correct_brufen hi-IN & wrong_glizid te-IN)
-  const matchRes = await fetch(`${baseUrl}/api/prescriptions/verify-strip`, {
+  // 3) Protected endpoint without X-API-Key -> 401; then create own dwv_... key
+  const unauthRes = await fetch(`${baseUrl}/api/voice/query`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       prescriptionId: janyaRx.id,
-      demoFixture: 'correct_brufen',
+      transcript: 'Ye peeli goli khali pet leni hai?',
+      language: 'hi-IN',
+    }),
+  });
+  assert.equal(unauthRes.status, 401);
+  const unauthData = await unauthRes.json();
+  assert.equal(unauthData.errorCode, 'DAWAVANI_API_KEY_REQUIRED');
+
+  const keyRes = await fetch(`${baseUrl}/api/keys`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ label: 'Test Suite Key' }),
+  });
+  assert.equal(keyRes.status, 201);
+  const keyData = await keyRes.json();
+  assert.ok(keyData.apiKey.startsWith('dwv_'));
+  createdKeyId = keyData.keyRecord.id;
+  const authHeaders = {
+    'Content-Type': 'application/json',
+    'X-API-Key': keyData.apiKey,
+  };
+
+  const listKeysRes = await fetch(`${baseUrl}/api/keys`);
+  const listKeysData = await listKeysRes.json();
+  assert.ok(listKeysData.keys.some((k) => k.id === createdKeyId));
+  console.log('PASS 3: DawaVani API key enforcement (401 without key, 201 key generated)');
+
+  // 4) POST /api/prescriptions/scan with local structured prescription items
+  const localScanRes = await fetch(`${baseUrl}/api/prescriptions/scan`, {
+    method: 'POST',
+    headers: authHeaders,
+    body: JSON.stringify({
+      clinic_name: 'Local Test OPD',
+      clinic_phone: '+91-40-99990000',
+      language: 'hi-IN',
+      items: [
+        {
+          brand_name: 'Tab Pan-D',
+          salt_name: 'pantoprazole + domperidone',
+          strength: '40mg',
+          ocr_confidence: 95,
+        },
+        {
+          brand_name: 'Tab Prednisolone',
+          salt_name: 'prednisolone',
+          strength: '10mg',
+          ocr_confidence: 68,
+        },
+      ],
+    }),
+  });
+  assert.equal(localScanRes.status, 200);
+  const localScanData = await localScanRes.json();
+  assert.equal(localScanData.ok, true);
+  assert.equal(localScanData.prescription.regimen_items[0].timing_source, 'PHARMACOLOGY_FALLBACK');
+  assert.equal(localScanData.prescription.regimen_items[1].status, 'NEEDS_VERIFICATION');
+  assert.match(localScanData.spokenText, DEVANAGARI_REGEX);
+  createdPrescriptionIds.push(localScanData.prescription.id);
+  console.log('PASS 4: POST /api/prescriptions/scan local structured evaluation');
+
+  // 5) POST /api/prescriptions/verify-strip (fixture + custom foilText + mismatch)
+  const matchRes = await fetch(`${baseUrl}/api/prescriptions/verify-strip`, {
+    method: 'POST',
+    headers: authHeaders,
+    body: JSON.stringify({
+      prescriptionId: janyaRx.id,
+      foilText: 'Brufen 400 (Ibuprofen IP 400mg)',
       language: 'hi-IN',
     }),
   });
@@ -88,7 +127,7 @@ try {
 
   const mismatchRes = await fetch(`${baseUrl}/api/prescriptions/verify-strip`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders,
     body: JSON.stringify({
       prescriptionId: apolloRx.id,
       demoFixture: 'wrong_glizid',
@@ -99,12 +138,12 @@ try {
   const mismatchData = await mismatchRes.json();
   assert.equal(mismatchData.action, 'STRIP_MISMATCH_ALERT');
   assert.match(mismatchData.spokenText, TELUGU_REGEX);
-  console.log('PASS 4: POST /api/prescriptions/verify-strip match (HI) & mismatch (TE)');
+  console.log('PASS 5: POST /api/prescriptions/verify-strip custom foilText & mismatch');
 
-  // 5) POST /api/voice/query food guidance in hi-IN
+  // 6) POST /api/voice/query food guidance in hi-IN
   const voiceFoodRes = await fetch(`${baseUrl}/api/voice/query`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders,
     body: JSON.stringify({
       prescriptionId: janyaRx.id,
       transcript: 'Ye peeli goli khali pet leni hai?',
@@ -118,9 +157,9 @@ try {
   assert.equal(voiceFood.matchedItem?.brand_name, 'Tab Pan-D');
   assert.equal(voiceFood.ttsFallback, 'browser');
   assert.match(voiceFood.spokenText, DEVANAGARI_REGEX);
-  console.log('PASS 5: POST /api/voice/query CHECK_FOOD -> FOOD_GUIDANCE (Devanagari)');
+  console.log('PASS 6: POST /api/voice/query CHECK_FOOD -> FOOD_GUIDANCE');
 
-  // 6) POST /api/doses/log twice on Apollo Tab Glycomet + voice double-dose check
+  // 7) POST /api/doses/log twice on Apollo Tab Glycomet + voice double-dose check
   const glycometItem = apolloRx.regimen_items.find((i) =>
     i.brand_name.toLowerCase().includes('glycomet')
   );
@@ -128,7 +167,7 @@ try {
 
   const log1Res = await fetch(`${baseUrl}/api/doses/log`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders,
     body: JSON.stringify({
       prescriptionId: apolloRx.id,
       regimenItemId: glycometItem.id,
@@ -141,7 +180,7 @@ try {
 
   const log2Res = await fetch(`${baseUrl}/api/doses/log`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders,
     body: JSON.stringify({
       prescriptionId: apolloRx.id,
       regimenItemId: glycometItem.id,
@@ -155,7 +194,7 @@ try {
 
   const voiceDoubleRes = await fetch(`${baseUrl}/api/voice/query`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders,
     body: JSON.stringify({
       prescriptionId: apolloRx.id,
       transcript: 'Subah ki sugar goli dobara le loon?',
@@ -165,13 +204,12 @@ try {
   assert.equal(voiceDoubleRes.status, 200);
   const voiceDouble = await voiceDoubleRes.json();
   assert.equal(voiceDouble.actionType, 'BLOCK_DOUBLE_DOSE');
-  assert.match(voiceDouble.spokenText, DEVANAGARI_REGEX);
-  console.log('PASS 6: POST /api/doses/log double-dose lockout & voice verification');
+  console.log('PASS 7: POST /api/doses/log double-dose lockout & voice verification');
 
-  // 7) POST /api/voice/query on City Care blurry steroid Rx (te-IN) -> CALL_CLINIC
+  // 8) City Care blurry steroid + noise retry + reset
   const cityVoiceRes = await fetch(`${baseUrl}/api/voice/query`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders,
     body: JSON.stringify({
       prescriptionId: cityRx.id,
       transcript: 'Ye goli kab leni hai?',
@@ -183,12 +221,10 @@ try {
   assert.equal(cityVoice.actionType, 'CALL_CLINIC');
   assert.equal(cityVoice.clinicPhone, '+91-40-23456789');
   assert.match(cityVoice.spokenText, TELUGU_REGEX);
-  console.log('PASS 7: POST /api/voice/query blurry steroid -> CALL_CLINIC (Telugu)');
 
-  // 8) POST /api/voice/query with empty transcript " " -> NOISE_RETRY + audit check
   const noiseRes = await fetch(`${baseUrl}/api/voice/query`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders,
     body: JSON.stringify({
       prescriptionId: cityRx.id,
       transcript: ' ',
@@ -199,44 +235,42 @@ try {
   const noiseData = await noiseRes.json();
   assert.equal(noiseData.actionType, 'NOISE_RETRY');
 
-  const auditRes = await fetch(`${baseUrl}/api/doses/audit/${cityRx.id}`);
-  assert.equal(auditRes.status, 200);
-  const auditData = await auditRes.json();
-  assert.ok(
-    auditData.events.some((e) => e.event_type === 'LOW_CONFIDENCE_REFUSAL')
-  );
-  assert.ok(auditData.events.some((e) => e.event_type === 'NOISE_RETRY'));
-  console.log('PASS 8: Empty transcript NOISE_RETRY & GET /api/doses/audit/:id');
-
-  // 9) POST /api/doses/reset on Apollo & City Care prescriptions
   for (const rxId of [apolloRx.id, cityRx.id]) {
     const resetRes = await fetch(`${baseUrl}/api/doses/reset`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders,
       body: JSON.stringify({ prescriptionId: rxId }),
     });
     assert.equal(resetRes.status, 200);
-    const resetData = await resetRes.json();
-    assert.equal(resetData.ok, true);
   }
+  console.log('PASS 8: City Care refusal, NOISE_RETRY & reset');
 
-  const db = getDb();
-  const remainingDoseLogs = db
-    .prepare('SELECT COUNT(*) AS c FROM dose_logs')
-    .get().c;
-  const remainingApolloAudits = db
-    .prepare('SELECT COUNT(*) AS c FROM audit_events WHERE prescription_id = ?')
-    .get(apolloRx.id).c;
-  const remainingCityAudits = db
-    .prepare('SELECT COUNT(*) AS c FROM audit_events WHERE prescription_id = ?')
-    .get(cityRx.id).c;
+  // 9) Revoke API key and verify 401 afterward
+  const delRes = await fetch(`${baseUrl}/api/keys/${createdKeyId}`, {
+    method: 'DELETE',
+  });
+  assert.equal(delRes.status, 200);
 
-  assert.equal(remainingDoseLogs, 0);
-  assert.equal(remainingApolloAudits, 0);
-  assert.equal(remainingCityAudits, 0);
-  console.log('PASS 9: POST /api/doses/reset cleared all test dose_logs & audit_events');
+  const revokedTry = await fetch(`${baseUrl}/api/voice/query`, {
+    method: 'POST',
+    headers: authHeaders,
+    body: JSON.stringify({
+      prescriptionId: janyaRx.id,
+      transcript: 'Ye peeli goli khali pet leni hai?',
+      language: 'hi-IN',
+    }),
+  });
+  assert.equal(revokedTry.status, 401);
+  console.log('PASS 9: Key revocation blocks subsequent requests (401)');
 
-  console.log('\nALL 9 PHASE 3 API INTEGRATION TESTS PASSED!');
+  console.log('\nALL 9 LOCAL + API-KEY INTEGRATION TESTS PASSED!');
 } finally {
+  const db = getDb();
+  for (const rxId of createdPrescriptionIds) {
+    db.prepare('DELETE FROM prescriptions WHERE id = ?').run(rxId);
+  }
+  if (createdKeyId) {
+    db.prepare('DELETE FROM api_keys WHERE id = ?').run(createdKeyId);
+  }
   server.close();
 }

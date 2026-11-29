@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  CheckCircle2,
   ClipboardList,
+  KeyRound,
   Mic,
   Phone,
   PhoneCall,
@@ -13,6 +13,7 @@ import {
   Square,
   UserCheck,
 } from 'lucide-react';
+import ApiKeyModal from './components/ApiKeyModal.jsx';
 import AuditDrawer from './components/AuditDrawer.jsx';
 import IncomingCallModal from './components/IncomingCallModal.jsx';
 import LockoutEscalation from './components/LockoutEscalation.jsx';
@@ -21,10 +22,12 @@ import PrescriptionScan from './components/PrescriptionScan.jsx';
 import StripVerifierModal from './components/StripVerifierModal.jsx';
 import VoiceMicPanel from './components/VoiceMicPanel.jsx';
 import {
+  ensureDawaVaniKey,
   fetchAuditEvents,
   fetchHealth,
   fetchPrescriptionById,
   fetchSamplePrescriptions,
+  getStoredApiKey,
   logDose,
   resetPrescriptionDoses,
 } from './utils/api.js';
@@ -36,6 +39,7 @@ const DPDP_STORAGE_KEY = 'dawavani_dpdp_consent_v1';
 export default function App() {
   const [health, setHealth] = useState(null);
   const [healthError, setHealthError] = useState(false);
+  const [apiKey, setApiKey] = useState(() => getStoredApiKey());
   const [language, setLanguage] = useState('hi-IN');
 
   const [prescriptions, setPrescriptions] = useState([]);
@@ -46,6 +50,7 @@ export default function App() {
   const [safetyAlert, setSafetyAlert] = useState(null);
   const [isSpeaking, setIsSpeaking] = useState(false);
 
+  const [keyModalOpen, setKeyModalOpen] = useState(false);
   const [auditOpen, setAuditOpen] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [stripOpen, setStripOpen] = useState(false);
@@ -130,10 +135,16 @@ export default function App() {
 
     async function bootstrap() {
       try {
-        const h = await fetchHealth();
+        const [h, provisionedKey] = await Promise.all([
+          fetchHealth(),
+          ensureDawaVaniKey().catch(() => ''),
+        ]);
         if (active) {
           setHealth(h);
           setHealthError(false);
+          if (provisionedKey) {
+            setApiKey(provisionedKey);
+          }
         }
       } catch {
         if (active) setHealthError(true);
@@ -236,8 +247,6 @@ export default function App() {
           previousTakenAt: res.previousTakenAt,
           spokenText: res.spokenText,
           englishSubtitle: res.message_en,
-          audioBase64: res.audioBase64,
-          audioMimeType: res.audioMimeType,
         });
       } else if (res.action === 'CALL_CLINIC_REQUIRED') {
         handleSafetyAlert({
@@ -249,18 +258,14 @@ export default function App() {
           riskTier: item.risk_tier,
           spokenText: res.spokenText,
           englishSubtitle: res.message_en,
-          audioBase64: res.audioBase64,
-          audioMimeType: res.audioMimeType,
         });
       } else {
         setSafetyAlert(null);
       }
 
-      if (res.spokenText || res.audioBase64) {
+      if (res.spokenText) {
         handlePlayAudio({
           spokenText: res.spokenText,
-          audioBase64: res.audioBase64,
-          audioMimeType: res.audioMimeType,
           language,
         });
       }
@@ -289,15 +294,14 @@ export default function App() {
     }
   }
 
-  const isLiveMode = health?.mode === 'live';
   const pendingCount = activePrescription?.pending_items?.length ?? 0;
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-sky-50 via-white to-sky-100/60 flex justify-center">
       <div className="w-full max-w-[430px] mx-auto min-h-screen bg-white shadow-[0_12px_40px_rgba(14,165,233,0.12)] border-x border-sky-100 flex flex-col relative">
-        {/* Sticky Top Kiosk Header (Sarvam White + Sky Blue) */}
+        {/* Sticky Top Kiosk Header */}
         <header className="bg-white/95 backdrop-blur border-b border-sky-100 px-4 pt-4 pb-3.5 sticky top-0 z-30 space-y-3">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-11 h-11 rounded-2xl bg-sky-50 border border-sky-200 flex items-center justify-center shrink-0">
                 <Pill className="w-6 h-6 text-sky-600" />
@@ -344,7 +348,6 @@ export default function App() {
             </div>
           </div>
 
-          {/* Large Segmented हिन्दी | తెలుగు Toggle */}
           <div
             className="grid grid-cols-2 gap-1.5 bg-sky-50 p-1 rounded-2xl border border-sky-200"
             role="group"
@@ -375,7 +378,7 @@ export default function App() {
           </div>
         </header>
 
-        {/* Mode Status Strip & DPDP Consent */}
+        {/* Local Mode + Own DawaVani API Key Banner */}
         <div className="px-4 pt-4 space-y-3 bg-sky-50/30">
           {healthError ? (
             <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-amber-950 flex items-center gap-3">
@@ -386,31 +389,30 @@ export default function App() {
             </div>
           ) : !health ? (
             <div className="rounded-2xl border border-sky-100 bg-white p-3.5 text-xs font-semibold text-slate-600">
-              Checking system status...
-            </div>
-          ) : isLiveMode ? (
-            <div className="rounded-2xl border border-sky-200 bg-sky-50 p-3.5 text-sky-950 flex items-center gap-3">
-              <CheckCircle2 className="w-5 h-5 text-sky-600 shrink-0" />
-              <div>
-                <div className="text-sm font-bold leading-snug">
-                  {labels.liveModeTitle}
-                </div>
-                <div className="text-xs font-medium text-sky-800">
-                  {labels.liveModeSub}
-                </div>
-              </div>
+              Checking local system status...
             </div>
           ) : (
-            <div className="rounded-2xl border border-sky-200 bg-sky-50/70 p-3.5 text-slate-900 flex items-center gap-3">
-              <Sparkles className="w-5 h-5 text-sky-600 shrink-0" />
-              <div>
-                <div className="text-sm font-bold leading-snug">
-                  {labels.demoModeTitle}
-                </div>
-                <div className="text-xs font-medium text-slate-600">
-                  {labels.demoModeSub}
+            <div className="rounded-2xl border border-sky-200 bg-sky-50/70 p-3.5 text-slate-900 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Sparkles className="w-5 h-5 text-sky-600 shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-sm font-bold leading-snug truncate">
+                    {labels.demoModeTitle}
+                  </div>
+                  <div className="text-xs font-medium text-slate-600 truncate">
+                    {apiKey ? `Key: ${apiKey.slice(0, 12)}...` : 'No API key selected'}
+                  </div>
                 </div>
               </div>
+
+              <button
+                type="button"
+                onClick={() => setKeyModalOpen(true)}
+                className="min-h-10 px-3 py-1.5 rounded-xl bg-white hover:bg-sky-100 border border-sky-200 text-sky-800 text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer"
+              >
+                <KeyRound className="w-3.5 h-3.5 text-sky-600" />
+                <span>API Key</span>
+              </button>
             </div>
           )}
 
@@ -465,8 +467,6 @@ export default function App() {
               onPlayAudio={() =>
                 handlePlayAudio({
                   spokenText: safetyAlert.spokenText,
-                  audioBase64: safetyAlert.audioBase64,
-                  audioMimeType: safetyAlert.audioMimeType,
                   language,
                 })
               }
@@ -493,7 +493,6 @@ export default function App() {
             />
           )}
 
-          {/* Active Clinic Header & Medicine Cards */}
           {activePrescription && (
             <section className="space-y-3 pt-1">
               <div className="rounded-2xl bg-gradient-to-r from-sky-600 to-sky-500 text-white p-4 shadow-sm flex items-center justify-between gap-3">
@@ -507,7 +506,7 @@ export default function App() {
                   {activePrescription.clinic_phone && (
                     <a
                       href={`tel:${String(activePrescription.clinic_phone).replace(/[^\d+]/g, '')}`}
-                      className="inline-flex items-center gap-1.5 pt-1 text-xs font-bold text-white hover:underline"
+                      className="inline-flex items-center gap-1.5 pt-1 text-xs font-bold text-white hover:underline whitespace-nowrap tabular-nums"
                     >
                       <Phone className="w-3.5 h-3.5" />
                       <span>{activePrescription.clinic_phone}</span>
@@ -525,7 +524,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Human-in-the-Loop Caregiver Confirmation Banner */}
               {awaitingCaregiverConfirm && (
                 <div className="rounded-2xl border border-sky-300 bg-sky-50 p-4 space-y-3 text-slate-900 shadow-sm">
                   <div className="flex items-start gap-3">
@@ -576,7 +574,7 @@ export default function App() {
           )}
         </main>
 
-        {/* Sticky Bottom Kiosk Dock (Sarvam White + Sky Blue) */}
+        {/* Sticky Bottom Kiosk Dock */}
         <footer className="sticky bottom-0 z-20 bg-white/95 backdrop-blur border-t border-sky-100 px-4 py-3 shadow-[0_-4px_20px_rgba(14,165,233,0.08)]">
           <div className="grid grid-cols-3 gap-2.5 items-stretch">
             <button
@@ -641,11 +639,9 @@ export default function App() {
           </div>
         </footer>
 
-        {/* Phase 5 Modals */}
         <VoiceMicPanel
           open={voiceOpen}
           onClose={() => setVoiceOpen(false)}
-          health={health}
           language={language}
           activePrescription={activePrescription}
           isAwaitingCaregiverConfirm={awaitingCaregiverConfirm}
@@ -680,7 +676,6 @@ export default function App() {
           }
         />
 
-        {/* Caregiver Audit Log Drawer */}
         <AuditDrawer
           open={auditOpen}
           onClose={() => setAuditOpen(false)}
@@ -690,6 +685,12 @@ export default function App() {
           loading={auditLoading}
           resetting={resettingAudit}
           onReset={handleResetPrescription}
+        />
+
+        <ApiKeyModal
+          open={keyModalOpen}
+          onClose={() => setKeyModalOpen(false)}
+          onKeyChanged={(nextKey) => setApiKey(nextKey)}
         />
       </div>
     </div>

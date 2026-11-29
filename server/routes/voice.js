@@ -1,32 +1,16 @@
 import { Router } from 'express';
-import multer from 'multer';
 import {
   getPrescriptionById,
   insertAuditEvent,
 } from '../db/queries.js';
 import { attemptLogDose, checkDoseStatus } from '../engine/doseGuard.js';
 import { normalizeVoiceQuery } from '../engine/intentNormalizer.js';
-import { renderGroundedDialectReply } from '../services/geminiService.js';
-import {
-  synthesizeSpeech,
-  transcribeAudio,
-} from '../services/sarvamService.js';
-import { getRuntimeConfig } from '../utils/config.js';
+import { requireDawaVaniKey } from '../middleware/apiKeyAuth.js';
 import { formatSpokenText } from '../utils/spokenTemplates.js';
 
 const router = Router();
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024 },
-});
 
-const LLM_SAFE_ACTIONS = new Set([
-  'TIMING_GUIDANCE',
-  'FOOD_GUIDANCE',
-  'SAFE_TO_TAKE',
-]);
-
-router.post('/query', upload.single('audio'), async (req, res, next) => {
+router.post('/query', requireDawaVaniKey, (req, res, next) => {
   try {
     const language = req.body?.language || 'hi-IN';
     const rawRxId = req.body?.prescriptionId;
@@ -40,38 +24,7 @@ router.post('/query', upload.single('audio'), async (req, res, next) => {
       return res.status(404).json({ ok: false, error: 'Prescription not found' });
     }
 
-    let transcript = '';
-    if (req.file) {
-      const keyterms = prescription.regimen_items.flatMap((item) => [
-        item.brand_name,
-        item.salt_name,
-      ]);
-      const stt = await transcribeAudio(
-        req.file.buffer,
-        req.file.mimetype,
-        language,
-        keyterms
-      );
-      if (stt.keyMissing) {
-        return res.status(200).json({
-          ok: false,
-          keyMissing: true,
-          errorCode: stt.errorCode,
-          message: stt.message,
-        });
-      }
-      if (stt.error) {
-        return res.status(422).json({
-          ok: false,
-          error: true,
-          message: stt.message,
-        });
-      }
-      transcript = stt.transcript;
-    } else {
-      transcript = String(req.body?.transcript ?? '');
-    }
-
+    const transcript = String(req.body?.transcript ?? '');
     const normalized = normalizeVoiceQuery(
       transcript,
       prescription.regimen_items,
@@ -80,7 +33,6 @@ router.post('/query', upload.single('audio'), async (req, res, next) => {
     const intent = normalized.intent;
     let matchedItem = normalized.matchedItem;
 
-    // Single-medicine prescriptions resolve implicitly when query is non-noise
     if (
       !matchedItem &&
       intent !== 'NOISE_OR_EMPTY' &&
@@ -92,19 +44,20 @@ router.post('/query', upload.single('audio'), async (req, res, next) => {
     let actionType = 'CLARIFY';
     let clinicPhone = null;
     let previousTakenAt = null;
+    let reason = null;
     let templateContext = { matchedItem, clinicPhone: prescription.clinic_phone };
 
     if (intent === 'NOISE_OR_EMPTY') {
       actionType = 'NOISE_RETRY';
       insertAuditEvent(prescription.id, 'NOISE_RETRY', { transcript, language });
     } else if (matchedItem && matchedItem.status === 'NEEDS_VERIFICATION') {
-      // Hard safety override: never give timing/food guidance for unverified items
       actionType = 'CALL_CLINIC';
       clinicPhone = prescription.clinic_phone;
+      reason = 'NEEDS_VERIFICATION';
       templateContext = {
         matchedItem,
         clinicPhone,
-        reason: 'NEEDS_VERIFICATION',
+        reason,
       };
       insertAuditEvent(prescription.id, 'LOW_CONFIDENCE_REFUSAL', {
         regimen_item_id: matchedItem.id,
@@ -115,10 +68,11 @@ router.post('/query', upload.single('audio'), async (req, res, next) => {
     } else if (intent === 'SIDE_EFFECT') {
       actionType = 'CALL_CLINIC';
       clinicPhone = prescription.clinic_phone;
+      reason = 'SIDE_EFFECT';
       templateContext = {
         matchedItem,
         clinicPhone,
-        reason: 'SIDE_EFFECT',
+        reason,
       };
       insertAuditEvent(prescription.id, 'SIDE_EFFECT_ESCALATION', {
         regimen_item_id: matchedItem?.id ?? null,
@@ -170,7 +124,8 @@ router.post('/query', upload.single('audio'), async (req, res, next) => {
         } else {
           actionType = 'CALL_CLINIC';
           clinicPhone = prescription.clinic_phone;
-          templateContext = { matchedItem, clinicPhone, reason: 'NEEDS_VERIFICATION' };
+          reason = 'NEEDS_VERIFICATION';
+          templateContext = { matchedItem, clinicPhone, reason };
         }
       }
     } else if (intent === 'CHECK_FOOD') {
@@ -181,42 +136,22 @@ router.post('/query', upload.single('audio'), async (req, res, next) => {
       actionType = 'CLARIFY';
     }
 
-    let spokenText = formatSpokenText(actionType, templateContext, language);
+    const spokenText = formatSpokenText(actionType, templateContext, language);
     const spokenTextEn = formatSpokenText(actionType, templateContext, 'en-IN');
-
-    // Strict LLM boundary: only polish non-blocking informational responses
-    const { hasGeminiKey } = getRuntimeConfig();
-    if (hasGeminiKey && LLM_SAFE_ACTIONS.has(actionType) && matchedItem) {
-      const polished = await renderGroundedDialectReply(
-        {
-          actionType,
-          brand_name: matchedItem.brand_name,
-          salt_name: matchedItem.salt_name,
-          meal_window: matchedItem.meal_window,
-          food_warning: matchedItem.food_warning,
-          base_guidance: spokenTextEn,
-        },
-        language
-      );
-      if (polished) {
-        spokenText = polished;
-      }
-    }
-
-    const tts = await synthesizeSpeech(spokenText, language);
 
     return res.json({
       ok: true,
       transcript,
       intent,
       actionType,
+      reason,
       matchedItem,
       clinicPhone,
       spokenText,
       spokenTextEn,
-      audioBase64: tts.audioBase64,
-      audioMimeType: tts.audioMimeType,
-      ttsFallback: tts.audioBase64 ? 'sarvam' : 'browser',
+      audioBase64: null,
+      audioMimeType: null,
+      ttsFallback: 'browser',
       meta: {
         previousTakenAt,
         prescriptionId: prescription.id,

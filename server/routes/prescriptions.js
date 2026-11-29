@@ -9,11 +9,7 @@ import {
 } from '../db/queries.js';
 import { evaluatePrescriptionBatch } from '../engine/safetyEngine.js';
 import { verifyBlisterStrip } from '../engine/stripMatcher.js';
-import {
-  extractBlisterStripFromImage,
-  extractPrescriptionFromImage,
-} from '../services/geminiService.js';
-import { synthesizeSpeech } from '../services/sarvamService.js';
+import { requireDawaVaniKey } from '../middleware/apiKeyAuth.js';
 import { formatSpokenText } from '../utils/spokenTemplates.js';
 
 const router = Router();
@@ -56,195 +52,171 @@ router.get('/:id', (req, res, next) => {
   }
 });
 
-router.post('/scan', upload.single('image'), async (req, res, next) => {
-  try {
-    const language = req.body?.language || 'hi-IN';
-    const { sampleKey, prescriptionId } = req.body || {};
+router.post(
+  '/scan',
+  requireDawaVaniKey,
+  upload.single('image'),
+  (req, res, next) => {
+    try {
+      const language = req.body?.language || 'hi-IN';
+      const { sampleKey, prescriptionId } = req.body || {};
 
-    // Demo-mode / pre-seeded sample activation
-    if (prescriptionId || sampleKey) {
-      const prescription = prescriptionId
-        ? /^\d+$/.test(String(prescriptionId))
-          ? getPrescriptionById(Number(prescriptionId))
-          : null
-        : getPrescriptionBySampleKey(String(sampleKey));
+      if (prescriptionId || sampleKey) {
+        const prescription = prescriptionId
+          ? /^\d+$/.test(String(prescriptionId))
+            ? getPrescriptionById(Number(prescriptionId))
+            : null
+          : getPrescriptionBySampleKey(String(sampleKey));
 
-      if (!prescription) {
-        return res.status(404).json({ ok: false, error: 'Prescription not found' });
+        if (!prescription) {
+          return res.status(404).json({ ok: false, error: 'Prescription not found' });
+        }
+
+        const spokenText = formatSpokenText(
+          'SCAN_SUMMARY',
+          { prescription, items: prescription.regimen_items },
+          language
+        );
+
+        return res.json({
+          ok: true,
+          prescription,
+          spokenText,
+          summaryText: spokenText,
+          audioBase64: null,
+          audioMimeType: null,
+          ttsFallback: 'browser',
+        });
+      }
+
+      let rawItems = req.body?.items;
+      if (typeof rawItems === 'string') {
+        try {
+          rawItems = JSON.parse(rawItems);
+        } catch {
+          return res.status(400).json({ ok: false, error: 'Invalid items JSON' });
+        }
+      }
+
+      if (!Array.isArray(rawItems) || rawItems.length === 0) {
+        return res.status(400).json({
+          ok: false,
+          error:
+            'Provide prescription items (brand_name, salt_name, strength, timing) or sampleKey.',
+        });
+      }
+
+      const clinicName =
+        String(req.body?.clinic_name || '').trim() || 'Local OPD Clinic';
+      const clinicPhone = String(req.body?.clinic_phone || '').trim() || null;
+
+      const evaluatedItems = evaluatePrescriptionBatch(rawItems, clinicPhone);
+      const saved = insertPrescriptionWithItems(
+        {
+          label: `${clinicName} Prescription`,
+          clinic_name: clinicName,
+          clinic_phone: clinicPhone,
+          language,
+        },
+        evaluatedItems
+      );
+
+      for (const item of saved.regimen_items) {
+        if (item.status === 'NEEDS_VERIFICATION') {
+          insertAuditEvent(saved.id, 'LOW_CONFIDENCE_REFUSAL', {
+            regimen_item_id: item.id,
+            brand_name: item.brand_name,
+            ocr_confidence: item.ocr_confidence,
+            risk_tier: item.risk_tier,
+          });
+        }
       }
 
       const spokenText = formatSpokenText(
         'SCAN_SUMMARY',
-        { prescription, items: prescription.regimen_items },
+        { prescription: saved, items: saved.regimen_items },
         language
       );
-      const tts = await synthesizeSpeech(spokenText, language);
 
       return res.json({
         ok: true,
-        prescription,
+        prescription: saved,
         spokenText,
         summaryText: spokenText,
-        audioBase64: tts.audioBase64,
-        audioMimeType: tts.audioMimeType,
-        ttsFallback: tts.audioBase64 ? 'sarvam' : 'browser',
+        audioBase64: null,
+        audioMimeType: null,
+        ttsFallback: 'browser',
+        dpdpImageAttached: Boolean(req.file),
       });
+    } catch (error) {
+      next(error);
     }
+  }
+);
 
-    if (!req.file) {
-      return res.status(400).json({
-        ok: false,
-        error: 'Provide an uploaded prescription image, sampleKey, or prescriptionId.',
-      });
-    }
+router.post(
+  '/verify-strip',
+  requireDawaVaniKey,
+  upload.single('image'),
+  (req, res, next) => {
+    try {
+      const language = req.body?.language || 'hi-IN';
+      const rawRxId = req.body?.prescriptionId;
+      if (!rawRxId || !/^\d+$/.test(String(rawRxId))) {
+        return res.status(400).json({ ok: false, error: 'Valid prescriptionId is required' });
+      }
 
-    const extracted = await extractPrescriptionFromImage(
-      req.file.buffer,
-      req.file.mimetype
-    );
-    if (extracted.keyMissing) {
-      return res.status(200).json({
-        ok: false,
-        keyMissing: true,
-        errorCode: extracted.errorCode,
-        message: extracted.message,
-      });
-    }
-    if (extracted.error) {
-      return res.status(422).json({
-        ok: false,
-        error: true,
-        errorCode: extracted.errorCode,
-        message: extracted.message,
-      });
-    }
+      const prescription = getPrescriptionById(Number(rawRxId));
+      if (!prescription) {
+        return res.status(404).json({ ok: false, error: 'Prescription not found' });
+      }
 
-    const evaluatedItems = evaluatePrescriptionBatch(
-      extracted.items,
-      extracted.clinic_phone
-    );
-    const saved = insertPrescriptionWithItems(
-      {
-        label: `${extracted.clinic_name} Prescription`,
-        clinic_name: extracted.clinic_name,
-        clinic_phone: extracted.clinic_phone || null,
-        language,
-      },
-      evaluatedItems
-    );
-
-    for (const item of saved.regimen_items) {
-      if (item.status === 'NEEDS_VERIFICATION') {
-        insertAuditEvent(saved.id, 'LOW_CONFIDENCE_REFUSAL', {
-          regimen_item_id: item.id,
-          brand_name: item.brand_name,
-          ocr_confidence: item.ocr_confidence,
-          risk_tier: item.risk_tier,
+      let foilInput = null;
+      if (
+        req.body?.demoFixture &&
+        DEMO_STRIP_FIXTURES[req.body.demoFixture]
+      ) {
+        foilInput = DEMO_STRIP_FIXTURES[req.body.demoFixture];
+      } else if (req.body?.salt_name || req.body?.brand_name) {
+        foilInput = {
+          brand_name: String(req.body.brand_name || '').trim(),
+          salt_name: String(req.body.salt_name || '').trim(),
+        };
+      } else if (req.body?.foilText) {
+        foilInput = String(req.body.foilText);
+      } else {
+        return res.status(400).json({
+          ok: false,
+          error: 'Provide demoFixture, foilText, or brand_name/salt_name.',
         });
       }
-    }
 
-    const spokenText = formatSpokenText(
-      'SCAN_SUMMARY',
-      { prescription: saved, items: saved.regimen_items },
-      language
-    );
-    const tts = await synthesizeSpeech(spokenText, language);
-
-    return res.json({
-      ok: true,
-      prescription: saved,
-      spokenText,
-      summaryText: spokenText,
-      audioBase64: tts.audioBase64,
-      audioMimeType: tts.audioMimeType,
-      ttsFallback: tts.audioBase64 ? 'sarvam' : 'browser',
-    });
-  } catch (error) {
-    next(error);
-  }
-});
-
-router.post('/verify-strip', upload.single('image'), async (req, res, next) => {
-  try {
-    const language = req.body?.language || 'hi-IN';
-    const rawRxId = req.body?.prescriptionId;
-    if (!rawRxId || !/^\d+$/.test(String(rawRxId))) {
-      return res.status(400).json({ ok: false, error: 'Valid prescriptionId is required' });
-    }
-
-    const prescription = getPrescriptionById(Number(rawRxId));
-    if (!prescription) {
-      return res.status(404).json({ ok: false, error: 'Prescription not found' });
-    }
-
-    let foilInput = null;
-
-    if (req.file) {
-      const extracted = await extractBlisterStripFromImage(
-        req.file.buffer,
-        req.file.mimetype
+      const matchResult = verifyBlisterStrip(
+        prescription.id,
+        foilInput,
+        prescription.regimen_items
       );
-      if (extracted.keyMissing) {
-        return res.status(200).json({
-          ok: false,
-          keyMissing: true,
-          errorCode: extracted.errorCode,
-          message: extracted.message,
-        });
-      }
-      if (extracted.error) {
-        return res.status(422).json({
-          ok: false,
-          error: true,
-          errorCode: extracted.errorCode,
-          message: extracted.message,
-        });
-      }
-      foilInput = {
-        brand_name: extracted.brand_name,
-        salt_name: extracted.salt_name,
-      };
-    } else if (
-      req.body?.demoFixture &&
-      DEMO_STRIP_FIXTURES[req.body.demoFixture]
-    ) {
-      foilInput = DEMO_STRIP_FIXTURES[req.body.demoFixture];
-    } else if (req.body?.foilText) {
-      foilInput = String(req.body.foilText);
-    } else {
-      return res.status(400).json({
-        ok: false,
-        error: 'Provide an uploaded strip image, demoFixture, or foilText.',
+      const spokenText = formatSpokenText(
+        matchResult.action,
+        {
+          matchedItem: matchResult.matchedItem,
+          detectedSalt: matchResult.detectedSalt,
+        },
+        language
+      );
+
+      return res.json({
+        ok: true,
+        ...matchResult,
+        spokenText,
+        audioBase64: null,
+        audioMimeType: null,
+        ttsFallback: 'browser',
       });
+    } catch (error) {
+      next(error);
     }
-
-    const matchResult = verifyBlisterStrip(
-      prescription.id,
-      foilInput,
-      prescription.regimen_items
-    );
-    const spokenText = formatSpokenText(
-      matchResult.action,
-      {
-        matchedItem: matchResult.matchedItem,
-        detectedSalt: matchResult.detectedSalt,
-      },
-      language
-    );
-    const tts = await synthesizeSpeech(spokenText, language);
-
-    return res.json({
-      ok: true,
-      ...matchResult,
-      spokenText,
-      audioBase64: tts.audioBase64,
-      audioMimeType: tts.audioMimeType,
-      ttsFallback: tts.audioBase64 ? 'sarvam' : 'browser',
-    });
-  } catch (error) {
-    next(error);
   }
-});
+);
 
 export default router;

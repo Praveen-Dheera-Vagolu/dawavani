@@ -9,7 +9,11 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import { verifyStripFixture, verifyStripText } from '../utils/api.js';
+import {
+  ensureDawaVaniKey,
+  verifyStripFixture,
+  verifyStripText,
+} from '../utils/api.js';
 import { getLabels } from '../utils/i18n.js';
 
 const DEMO_FIXTURES = [
@@ -238,8 +242,27 @@ export default function StripVerifierModal({
           )}
 
           {errorMsg && (
-            <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-xs font-semibold text-amber-950">
-              {errorMsg}
+            <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-xs font-semibold text-amber-950 space-y-2">
+              <p>{errorMsg}</p>
+              {errorMsg.toLowerCase().includes('api key') && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setErrorMsg('');
+                    setLoading(true);
+                    try {
+                      await ensureDawaVaniKey({ forceRefresh: true });
+                    } catch (err) {
+                      setErrorMsg(err.message || 'Could not generate API key.');
+                    } finally {
+                      setLoading(false);
+                    }
+                  }}
+                  className="rounded-xl bg-sky-600 hover:bg-sky-700 text-white px-3 py-1.5 font-bold cursor-pointer"
+                >
+                  Generate DawaVani Key Now
+                </button>
+              )}
             </div>
           )}
 

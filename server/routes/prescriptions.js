@@ -10,6 +10,7 @@ import {
 import { evaluatePrescriptionBatch } from '../engine/safetyEngine.js';
 import { verifyBlisterStrip } from '../engine/stripMatcher.js';
 import { requireDawaVaniKey } from '../middleware/apiKeyAuth.js';
+import { synthesizeSpeech } from '../services/sarvamService.js';
 import { formatSpokenText } from '../utils/spokenTemplates.js';
 
 const router = Router();
@@ -56,7 +57,7 @@ router.post(
   '/scan',
   requireDawaVaniKey,
   upload.single('image'),
-  (req, res, next) => {
+  async (req, res, next) => {
     try {
       const language = req.body?.language || 'hi-IN';
       const { sampleKey, prescriptionId } = req.body || {};
@@ -77,15 +78,16 @@ router.post(
           { prescription, items: prescription.regimen_items },
           language
         );
+        const tts = await synthesizeSpeech(spokenText, language);
 
         return res.json({
           ok: true,
           prescription,
           spokenText,
           summaryText: spokenText,
-          audioBase64: null,
-          audioMimeType: null,
-          ttsFallback: 'browser',
+          audioBase64: tts.audioBase64,
+          audioMimeType: tts.audioMimeType,
+          ttsFallback: tts.audioBase64 ? 'sarvam' : 'browser',
         });
       }
 
@@ -137,15 +139,16 @@ router.post(
         { prescription: saved, items: saved.regimen_items },
         language
       );
+      const tts = await synthesizeSpeech(spokenText, language);
 
       return res.json({
         ok: true,
         prescription: saved,
         spokenText,
         summaryText: spokenText,
-        audioBase64: null,
-        audioMimeType: null,
-        ttsFallback: 'browser',
+        audioBase64: tts.audioBase64,
+        audioMimeType: tts.audioMimeType,
+        ttsFallback: tts.audioBase64 ? 'sarvam' : 'browser',
         dpdpImageAttached: Boolean(req.file),
       });
     } catch (error) {
@@ -158,7 +161,7 @@ router.post(
   '/verify-strip',
   requireDawaVaniKey,
   upload.single('image'),
-  (req, res, next) => {
+  async (req, res, next) => {
     try {
       const language = req.body?.language || 'hi-IN';
       const rawRxId = req.body?.prescriptionId;
@@ -204,14 +207,15 @@ router.post(
         },
         language
       );
+      const tts = await synthesizeSpeech(spokenText, language);
 
       return res.json({
         ok: true,
         ...matchResult,
         spokenText,
-        audioBase64: null,
-        audioMimeType: null,
-        ttsFallback: 'browser',
+        audioBase64: tts.audioBase64,
+        audioMimeType: tts.audioMimeType,
+        ttsFallback: tts.audioBase64 ? 'sarvam' : 'browser',
       });
     } catch (error) {
       next(error);

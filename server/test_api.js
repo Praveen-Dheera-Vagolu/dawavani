@@ -18,9 +18,10 @@ try {
   assert.equal(healthRes.status, 200);
   const health = await healthRes.json();
   assert.equal(health.status, 'ok');
-  assert.equal(health.mode, 'local');
+  assert.ok(['local', 'live-voice'].includes(health.mode));
+  assert.equal(typeof health.hasSarvamKey, 'boolean');
   assert.equal(health.authProvider, 'dawavani');
-  console.log('PASS 1: GET /api/health -> local mode with dawavani auth');
+  console.log(`PASS 1: GET /api/health -> ${health.mode} mode with dawavani auth`);
 
   // 2) GET /api/prescriptions/samples & GET /api/prescriptions/:id
   const samplesRes = await fetch(`${baseUrl}/api/prescriptions/samples`);

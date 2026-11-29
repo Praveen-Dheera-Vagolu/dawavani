@@ -247,6 +247,8 @@ export default function App() {
           previousTakenAt: res.previousTakenAt,
           spokenText: res.spokenText,
           englishSubtitle: res.message_en,
+          audioBase64: res.audioBase64,
+          audioMimeType: res.audioMimeType,
         });
       } else if (res.action === 'CALL_CLINIC_REQUIRED') {
         handleSafetyAlert({
@@ -258,14 +260,18 @@ export default function App() {
           riskTier: item.risk_tier,
           spokenText: res.spokenText,
           englishSubtitle: res.message_en,
+          audioBase64: res.audioBase64,
+          audioMimeType: res.audioMimeType,
         });
       } else {
         setSafetyAlert(null);
       }
 
-      if (res.spokenText) {
+      if (res.spokenText || res.audioBase64) {
         handlePlayAudio({
           spokenText: res.spokenText,
+          audioBase64: res.audioBase64,
+          audioMimeType: res.audioMimeType,
           language,
         });
       }
@@ -397,7 +403,9 @@ export default function App() {
                 <Sparkles className="w-5 h-5 text-sky-600 shrink-0" />
                 <div className="min-w-0">
                   <div className="text-sm font-bold leading-snug truncate">
-                    {labels.demoModeTitle}
+                    {health.hasSarvamKey
+                      ? 'Sarvam AI Voice Active'
+                      : labels.demoModeTitle}
                   </div>
                   <div className="text-xs font-medium text-slate-600 truncate">
                     {apiKey ? `Key: ${apiKey.slice(0, 12)}...` : 'No API key selected'}
@@ -467,6 +475,8 @@ export default function App() {
               onPlayAudio={() =>
                 handlePlayAudio({
                   spokenText: safetyAlert.spokenText,
+                  audioBase64: safetyAlert.audioBase64,
+                  audioMimeType: safetyAlert.audioMimeType,
                   language,
                 })
               }
@@ -642,6 +652,7 @@ export default function App() {
         <VoiceMicPanel
           open={voiceOpen}
           onClose={() => setVoiceOpen(false)}
+          health={health}
           language={language}
           activePrescription={activePrescription}
           isAwaitingCaregiverConfirm={awaitingCaregiverConfirm}

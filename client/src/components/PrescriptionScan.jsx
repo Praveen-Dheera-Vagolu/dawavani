@@ -146,9 +146,11 @@ export default function PrescriptionScan({
         onSelectPrescription(rx);
       }
 
-      if (res?.spokenText) {
+      if (res?.spokenText || res?.audioBase64) {
         onPlayAudio({
           spokenText: res.spokenText,
+          audioBase64: res.audioBase64,
+          audioMimeType: res.audioMimeType,
           language,
         });
       }
@@ -247,9 +249,11 @@ export default function PrescriptionScan({
       if (result?.ok && result?.prescription) {
         clearBuilder();
         onNewPrescriptionScanned(result.prescription);
-        if (result.spokenText) {
+        if (result.spokenText || result.audioBase64) {
           onPlayAudio({
             spokenText: result.spokenText,
+            audioBase64: result.audioBase64,
+            audioMimeType: result.audioMimeType,
             language,
           });
         }

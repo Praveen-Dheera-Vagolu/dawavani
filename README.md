@@ -1,10 +1,10 @@
 # DawaVani (दवावाणी • దవావాణి)
 
-**100% Local, Voice-First, Deterministic Multilingual Medication Adherence & Safety Companion for Indian Seniors (`हिन्दी` & `తెలుగు`) — with Built-In DawaVani API Key Management (`dwv_...`) and Zero External AI Keys Required.**
+**Voice-First, Deterministic Multilingual Medication Adherence & Safety Companion for Indian Seniors (`हिन्दी`, `తెలుగు`, & `English`) — featuring Sarvam AI Neural Voice (`saaras:v4` STT + `bulbul:v4-flash` TTS), Built-In DawaVani API Key Management (`dwv_...`), and Zero-Key Browser Fallback.**
 
 ---
 
-## One-Command Quick Start (Zero External API Keys Required)
+## One-Command Quick Start
 
 ```bash
 git clone https://github.com/Praveen-Dheera-Vagolu/dawavani.git
@@ -12,10 +12,11 @@ cd dawavani
 docker compose up --build
 ```
 
-Open **http://localhost:3000** in your browser. DawaVani runs completely locally with **no Google Gemini or Sarvam API keys** and **no `.env` file** required:
+Open **http://localhost:3000** in your browser. DawaVani runs out of the box locally with automatic browser voice fallback, and upgrades seamlessly to neural Indian-accent voice when `SARVAM_API_KEY` is configured in `.env`:
+- **Sarvam AI Voice (Optional `SARVAM_API_KEY` in `.env`):** Set `SARVAM_API_KEY=...` in `.env` (never committed to git) to enable real-time multilingual Speech-to-Text (`saaras:v4`, `codemix` mode for Hindi/Telugu/English) and natural conversational Text-to-Speech (`bulbul:v4-flash` with `kavya_hi_conversational`, `kavitha_te_conversation`, and `simran_en_customer`).
 - **Own DawaVani API Keys (`dwv_...`):** Issued and stored locally in SQLite (`api_keys` table via `POST /api/keys`), hashed with SHA-256, and enforced via `X-API-Key` on protected endpoints (`/api/prescriptions/scan`, `/api/prescriptions/verify-strip`, `/api/voice/query`, `/api/doses/log`, `/api/doses/reset`).
 - **Deterministic Clinical Engine:** 4-gate prescription safety evaluator, 35-salt Indian OPD pharmacology rules, and 12 LASA brand conflict groups run 100% locally in Node.js + `node:sqlite`.
-- **Browser Voice & Local Builder Flows:** Web Speech API (`SpeechRecognition` + native Devanagari/Telugu `speechSynthesis`), Quick-Test Voice Chips, Local Prescription Builder with client-side DPDP PII canvas masking, Blister Strip Salt Verifier, and Proactive Meal-Time Call Simulator work completely offline/locally.
+- **Browser Voice & Local Builder Flows:** Web Speech API (`SpeechRecognition` + native Devanagari/Telugu `speechSynthesis`) works automatically whenever `SARVAM_API_KEY` is omitted, alongside Quick-Test Voice Chips, Local Prescription Builder with client-side DPDP PII canvas masking, Blister Strip Salt Verifier, and Proactive Meal-Time Call Simulator.
 
 ### Running Locally Without Docker (Node.js >= 22.5)
 ```bash

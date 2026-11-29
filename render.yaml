@@ -9,3 +9,5 @@ services:
         value: "3000"
       - key: DAWAVANI_API_KEY
         sync: false
+      - key: SARVAM_API_KEY
+        sync: false

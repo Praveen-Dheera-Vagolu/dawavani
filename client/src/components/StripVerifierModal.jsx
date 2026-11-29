@@ -58,9 +58,11 @@ export default function StripVerifierModal({
         language
       );
       setResult(res);
-      if (res?.spokenText) {
+      if (res?.spokenText || res?.audioBase64) {
         onPlayAudio({
           spokenText: res.spokenText,
+          audioBase64: res.audioBase64,
+          audioMimeType: res.audioMimeType,
           language,
         });
       }
@@ -89,9 +91,11 @@ export default function StripVerifierModal({
         language,
       });
       setResult(res);
-      if (res?.spokenText) {
+      if (res?.spokenText || res?.audioBase64) {
         onPlayAudio({
           spokenText: res.spokenText,
+          audioBase64: res.audioBase64,
+          audioMimeType: res.audioMimeType,
           language,
         });
       }
@@ -202,6 +206,8 @@ export default function StripVerifierModal({
                 onClick={() =>
                   onPlayAudio({
                     spokenText: result.spokenText,
+                    audioBase64: result.audioBase64,
+                    audioMimeType: result.audioMimeType,
                     language,
                   })
                 }

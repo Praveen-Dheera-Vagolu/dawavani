@@ -10,6 +10,17 @@ export function isValidDawaVaniKeyFormat(val) {
 }
 
 /**
+ * Validates a configured third-party key (e.g. SARVAM_API_KEY).
+ */
+export function isValidExternalKey(val) {
+  if (!val || typeof val !== 'string') return false;
+  const trimmed = val.trim();
+  if (trimmed.length < 10) return false;
+  const lower = trimmed.toLowerCase();
+  return !lower.startsWith('your_') && !lower.includes('placeholder');
+}
+
+/**
  * Hashes a raw API key using SHA-256 for safe SQLite lookup.
  */
 export function hashApiKey(rawKey) {
@@ -25,13 +36,15 @@ export function generateDawaVaniApiKey() {
 }
 
 /**
- * Returns local-only runtime configuration.
+ * Returns runtime configuration combining local DawaVani auth and optional Sarvam AI voice.
  */
 export function getRuntimeConfig() {
   const envMasterKey = (process.env.DAWAVANI_API_KEY || '').trim();
+  const hasSarvamKey = isValidExternalKey(process.env.SARVAM_API_KEY);
   return {
-    mode: 'local',
+    mode: hasSarvamKey ? 'live-voice' : 'local',
     authProvider: 'dawavani',
+    hasSarvamKey,
     hasEnvMasterKey: isValidDawaVaniKeyFormat(envMasterKey),
   };
 }

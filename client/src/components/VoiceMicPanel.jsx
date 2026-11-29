@@ -11,7 +11,10 @@ import {
   X,
 } from 'lucide-react';
 import LockoutEscalation from './LockoutEscalation.jsx';
-import { sendVoiceTextQuery } from '../utils/api.js';
+import {
+  sendVoiceAudioQuery,
+  sendVoiceTextQuery,
+} from '../utils/api.js';
 import {
   getCachedAudio,
   setCachedAudio,
@@ -21,7 +24,10 @@ import {
   getLabels,
   getQuickVoiceChips,
 } from '../utils/i18n.js';
-import { createBrowserSpeechRecognizer } from '../utils/speechCapture.js';
+import {
+  createBrowserSpeechRecognizer,
+  createLiveAudioRecorder,
+} from '../utils/speechCapture.js';
 
 const CACHEABLE_ACTIONS = new Set([
   'TIMING_GUIDANCE',
@@ -32,6 +38,7 @@ const CACHEABLE_ACTIONS = new Set([
 export default function VoiceMicPanel({
   open,
   onClose,
+  health,
   language,
   activePrescription,
   isAwaitingCaregiverConfirm,
@@ -40,16 +47,19 @@ export default function VoiceMicPanel({
   onPrescriptionUpdated,
 }) {
   const labels = getLabels(language);
+  const isLiveStt = Boolean(health?.hasSarvamKey);
   const chips = getQuickVoiceChips(activePrescription, language);
 
   const [listening, setListening] = useState(false);
   const [processing, setProcessing] = useState(false);
+  const [audioLevel, setAudioLevel] = useState(0);
   const [interimText, setInterimText] = useState('');
   const [typedQuery, setTypedQuery] = useState('');
   const [micNotice, setMicNotice] = useState('');
   const [response, setResponse] = useState(null);
   const [servedFromCache, setServedFromCache] = useState(false);
 
+  const recorderRef = useRef(null);
   const recognizerRef = useRef(null);
   const backchannelTimerRef = useRef(null);
 
@@ -62,11 +72,16 @@ export default function VoiceMicPanel({
 
   function cleanupCapture() {
     clearBackchannelTimer();
+    if (recorderRef.current) {
+      recorderRef.current.cancel();
+      recorderRef.current = null;
+    }
     if (recognizerRef.current) {
       recognizerRef.current.cancel();
       recognizerRef.current = null;
     }
     setListening(false);
+    setAudioLevel(0);
   }
 
   useEffect(() => {
@@ -114,8 +129,8 @@ export default function VoiceMicPanel({
       const cacheKey = `${activePrescription.id}:${res.matchedItem.id}:${language}:${res.actionType}`;
       setCachedAudio(cacheKey, {
         spokenText: res.spokenText,
-        audioBase64: null,
-        audioMimeType: null,
+        audioBase64: res.audioBase64,
+        audioMimeType: res.audioMimeType,
       });
     }
 
@@ -129,6 +144,8 @@ export default function VoiceMicPanel({
         previousTakenAt: prevTakenAt,
         spokenText: res.spokenText,
         englishSubtitle: res.spokenTextEn,
+        audioBase64: res.audioBase64,
+        audioMimeType: res.audioMimeType,
       });
     } else if (res.actionType === 'CALL_CLINIC') {
       onSafetyAlert({
@@ -140,12 +157,16 @@ export default function VoiceMicPanel({
         riskTier: res.matchedItem?.risk_tier,
         spokenText: res.spokenText,
         englishSubtitle: res.spokenTextEn,
+        audioBase64: res.audioBase64,
+        audioMimeType: res.audioMimeType,
       });
     }
 
-    if (res.spokenText) {
+    if (res.spokenText || res.audioBase64) {
       onPlayAudio({
         spokenText: res.spokenText,
+        audioBase64: res.audioBase64,
+        audioMimeType: res.audioMimeType,
         language,
       });
     }
@@ -183,12 +204,63 @@ export default function VoiceMicPanel({
     }
   }
 
-  function handleStartMic() {
+  async function dispatchAudioQuery(blob, wasSilent) {
+    if (!activePrescription) return;
+    if (wasSilent) {
+      await dispatchTextQuery('', { skipBackchannel: true });
+      return;
+    }
+
+    setProcessing(true);
+    setMicNotice('');
+    scheduleSmartBackchannel(false);
+
+    try {
+      const res = await sendVoiceAudioQuery(
+        blob,
+        activePrescription.id,
+        language
+      );
+      handleQueryResult(res);
+    } catch (err) {
+      clearBackchannelTimer();
+      stopCurrentAudio();
+      setMicNotice(err.message || 'Audio upload failed.');
+    } finally {
+      setProcessing(false);
+    }
+  }
+
+  async function handleStartMic() {
     if (!activePrescription || processing) return;
 
     stopCurrentAudio();
     setMicNotice('');
     setInterimText('');
+
+    if (isLiveStt) {
+      try {
+        setListening(true);
+        const recorder = await createLiveAudioRecorder({
+          silenceMs: 2500,
+          maxMs: 20000,
+          onLevel: (lvl) => setAudioLevel(lvl),
+          onAutoStop: ({ blob, wasSilent }) => {
+            recorderRef.current = null;
+            setListening(false);
+            setAudioLevel(0);
+            dispatchAudioQuery(blob, wasSilent);
+          },
+        });
+        recorderRef.current = recorder;
+      } catch {
+        setListening(false);
+        setMicNotice(
+          'Microphone unavailable — tap any Quick-Test Voice Chip or type below.'
+        );
+      }
+      return;
+    }
 
     const recognizer = createBrowserSpeechRecognizer({
       language,
@@ -229,6 +301,10 @@ export default function VoiceMicPanel({
   }
 
   function handleDoneSpeaking() {
+    if (recorderRef.current) {
+      recorderRef.current.stop();
+      return;
+    }
     if (recognizerRef.current) {
       recognizerRef.current.stop();
     }
@@ -247,6 +323,8 @@ export default function VoiceMicPanel({
         setServedFromCache(true);
         onPlayAudio({
           spokenText: cached.spokenText,
+          audioBase64: cached.audioBase64,
+          audioMimeType: cached.audioMimeType,
           language,
         });
         return;
@@ -254,6 +332,8 @@ export default function VoiceMicPanel({
     }
     onPlayAudio({
       spokenText: response.spokenText,
+      audioBase64: response.audioBase64,
+      audioMimeType: response.audioMimeType,
       language,
     });
   }
@@ -283,7 +363,7 @@ export default function VoiceMicPanel({
                 {language}
               </span>
               <span className="text-xs font-semibold bg-sky-600 text-white px-2.5 py-0.5 rounded-full">
-                Local Voice
+                {isLiveStt ? 'Sarvam Live' : 'Browser Voice'}
               </span>
             </div>
           </div>
@@ -346,13 +426,18 @@ export default function VoiceMicPanel({
                   </p>
 
                   <div className="flex items-end justify-center gap-1.5 h-8 pt-1">
-                    {bars.map((scale, idx) => (
-                      <span
-                        key={idx}
-                        style={{ height: `${Math.round((0.35 + scale * 0.45) * 100)}%` }}
-                        className="w-2 rounded-full bg-sky-500 transition-all duration-100"
-                      />
-                    ))}
+                    {bars.map((scale, idx) => {
+                      const activeHeight = isLiveStt
+                        ? Math.max(20, Math.round((audioLevel * scale + 0.15) * 100))
+                        : Math.max(25, Math.round((0.35 + scale * 0.4) * 100));
+                      return (
+                        <span
+                          key={idx}
+                          style={{ height: `${Math.min(100, activeHeight)}%` }}
+                          className="w-2 rounded-full bg-sky-500 transition-all duration-100"
+                        />
+                      );
+                    })}
                   </div>
 
                   {interimText && (
@@ -422,7 +507,11 @@ export default function VoiceMicPanel({
                     </div>
 
                     <span className="text-xs font-semibold bg-sky-50 border border-sky-200 text-sky-700 px-2.5 py-0.5 rounded-full">
-                      {servedFromCache ? 'Cached (<200ms)' : 'Browser Voice'}
+                      {servedFromCache
+                        ? 'Cached (<200ms)'
+                        : response.ttsFallback === 'sarvam'
+                          ? 'Sarvam Bulbul V4'
+                          : 'Browser Voice'}
                     </span>
                   </div>
 
@@ -465,7 +554,6 @@ export default function VoiceMicPanel({
             </div>
           )}
 
-          {/* Prescription-Aware Quick-Test Voice Chips */}
           <div className="space-y-2.5">
             <div className="flex items-center gap-2 text-xs font-bold text-slate-600 uppercase tracking-wide">
               <Sparkles className="w-4 h-4 text-sky-600" />
@@ -495,7 +583,6 @@ export default function VoiceMicPanel({
             </div>
           </div>
 
-          {/* Typed Fallback Query */}
           <form
             onSubmit={(e) => {
               e.preventDefault();

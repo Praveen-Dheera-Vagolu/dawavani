@@ -168,6 +168,25 @@ export async function resetPrescriptionDoses(prescriptionId) {
   return parseJsonSafe(res);
 }
 
+export async function sendVoiceAudioQuery(
+  audioBlob,
+  prescriptionId,
+  language = 'hi-IN'
+) {
+  const filename = audioBlob?.type?.includes('mp4') ? 'audio.mp4' : 'audio.webm';
+  const formData = new FormData();
+  formData.append('audio', audioBlob, filename);
+  formData.append('prescriptionId', String(prescriptionId));
+  formData.append('language', language);
+
+  const res = await fetch('/api/voice/query', {
+    method: 'POST',
+    headers: buildAuthHeaders(),
+    body: formData,
+  });
+  return parseJsonSafe(res);
+}
+
 export async function sendVoiceTextQuery(
   transcript,
   prescriptionId,

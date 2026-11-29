@@ -6,11 +6,12 @@ import {
 } from '../db/queries.js';
 import { attemptLogDose, getTodayISTDate } from '../engine/doseGuard.js';
 import { requireDawaVaniKey } from '../middleware/apiKeyAuth.js';
+import { synthesizeSpeech } from '../services/sarvamService.js';
 import { formatSpokenText } from '../utils/spokenTemplates.js';
 
 const router = Router();
 
-router.post('/log', requireDawaVaniKey, (req, res, next) => {
+router.post('/log', requireDawaVaniKey, async (req, res, next) => {
   try {
     const {
       prescriptionId,
@@ -52,14 +53,15 @@ router.post('/log', requireDawaVaniKey, (req, res, next) => {
       },
       language
     );
+    const tts = await synthesizeSpeech(spokenText, language);
 
     return res.json({
       ok: true,
       ...result,
       spokenText,
-      audioBase64: null,
-      audioMimeType: null,
-      ttsFallback: 'browser',
+      audioBase64: tts.audioBase64,
+      audioMimeType: tts.audioMimeType,
+      ttsFallback: tts.audioBase64 ? 'sarvam' : 'browser',
     });
   } catch (error) {
     next(error);

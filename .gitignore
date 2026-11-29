@@ -6,3 +6,5 @@ client/dist/
 server/public/
 server/data/*.db
 server/data/*.db-*
+server/*.mp3
+server/*.wav

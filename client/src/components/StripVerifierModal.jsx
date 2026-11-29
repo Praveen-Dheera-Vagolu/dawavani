@@ -1,0 +1,362 @@
+import { useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  Camera,
+  CheckCircle2,
+  Info,
+  Loader2,
+  Phone,
+  ScanLine,
+  Volume2,
+  X,
+} from 'lucide-react';
+import { verifyStripFixture, verifyStripImage } from '../utils/api.js';
+import { getLabels } from '../utils/i18n.js';
+
+const DEMO_FIXTURES = [
+  {
+    key: 'correct_brufen',
+    title: 'Brufen 400 (Ibuprofen IP 400mg)',
+    subtitle: 'Matches Janya Hospital Fever Rx',
+  },
+  {
+    key: 'correct_glycomet',
+    title: 'Glycomet 500 (Metformin IP 500mg)',
+    subtitle: 'Matches Apollo Clinic Diabetes Rx',
+  },
+  {
+    key: 'wrong_glizid',
+    title: 'Glizid 80 (Gliclazide 80mg)',
+    subtitle: 'LASA Mismatch Alert Test (Not on Rx)',
+  },
+];
+
+async function downscaleImageToJpegBlob(file) {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('Could not read strip image.'));
+      el.src = objectUrl;
+    });
+
+    const maxWidth = 1280;
+    const width = Math.min(img.width, maxWidth);
+    const height = Math.max(1, Math.round(img.height * (width / img.width)));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, width, height);
+
+    const blob = await new Promise((resolve) =>
+      canvas.toBlob(resolve, 'image/jpeg', 0.88)
+    );
+    if (!blob) throw new Error('Failed to encode strip image.');
+    return blob;
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+export default function StripVerifierModal({
+  open,
+  onClose,
+  language,
+  activePrescription,
+  onPlayAudio,
+  onAuditUpdated,
+}) {
+  const labels = getLabels(language);
+  const fileInputRef = useRef(null);
+
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState(null);
+  const [demoNotice, setDemoNotice] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+
+  if (!open) return null;
+
+  async function handleFixtureClick(fixtureKey) {
+    if (!activePrescription) return;
+    setLoading(true);
+    setDemoNotice('');
+    setErrorMsg('');
+
+    try {
+      const res = await verifyStripFixture(
+        fixtureKey,
+        activePrescription.id,
+        language
+      );
+      setResult(res);
+      if (res?.spokenText || res?.audioBase64) {
+        onPlayAudio({
+          spokenText: res.spokenText,
+          audioBase64: res.audioBase64,
+          audioMimeType: res.audioMimeType,
+          language,
+        });
+      }
+      if (res && !res.match) {
+        onAuditUpdated?.();
+      }
+    } catch (err) {
+      setErrorMsg(err.message || 'Strip verification failed.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleImageUpload(event) {
+    const file = event.target.files?.[0];
+    if (!file || !activePrescription) return;
+
+    setLoading(true);
+    setDemoNotice('');
+    setErrorMsg('');
+    setResult(null);
+
+    try {
+      const blob = await downscaleImageToJpegBlob(file);
+      const res = await verifyStripImage(
+        blob,
+        activePrescription.id,
+        language
+      );
+
+      if (res?.keyMissing && res?.errorCode === 'GEMINI_KEY_NOT_SET') {
+        setDemoNotice(res.message);
+        return;
+      }
+
+      setResult(res);
+      if (res?.spokenText || res?.audioBase64) {
+        onPlayAudio({
+          spokenText: res.spokenText,
+          audioBase64: res.audioBase64,
+          audioMimeType: res.audioMimeType,
+          language,
+        });
+      }
+      if (res && !res.match) {
+        onAuditUpdated?.();
+      }
+    } catch (err) {
+      setErrorMsg(err.message || 'Strip upload failed.');
+    } finally {
+      setLoading(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  }
+
+  const cleanTel = activePrescription?.clinic_phone
+    ? String(activePrescription.clinic_phone).replace(/[^\d+]/g, '')
+    : '';
+
+  return (
+    <div
+      className="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-[2px] flex justify-center items-end"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Blister Strip Salt Verifier"
+    >
+      <div className="w-full max-w-[430px] max-h-[90vh] bg-white rounded-t-3xl shadow-2xl border-x border-t border-sky-200 flex flex-col overflow-hidden">
+        {/* Header */}
+        <div className="bg-white border-b border-sky-100 px-4 py-4 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center shrink-0">
+              <ScanLine className="w-5 h-5 text-sky-600" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-lg font-bold text-slate-900 leading-snug truncate">
+                {labels.stripTitle}
+              </h2>
+              <p className="text-xs font-medium text-slate-500 truncate">
+                {labels.stripSub} • {activePrescription?.clinic_name || ''}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-slate-700 cursor-pointer"
+            aria-label="Close strip verifier"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+          {/* Result Card */}
+          {result && (
+            <div
+              role="status"
+              className={`rounded-2xl border p-4 space-y-3 shadow-sm ${
+                result.match
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-950'
+                  : 'border-red-700 bg-red-600 text-white'
+              }`}
+            >
+              <div className="flex items-start gap-3">
+                {result.match ? (
+                  <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0 mt-0.5" />
+                ) : (
+                  <AlertTriangle className="w-6 h-6 text-white shrink-0 mt-0.5" />
+                )}
+                <div className="space-y-0.5">
+                  <h3 className="text-lg font-bold leading-snug">
+                    {result.match
+                      ? labels.stripMatchTitle
+                      : labels.stripMismatchTitle}
+                  </h3>
+                  {result.matchedItem ? (
+                    <p className="text-xs font-semibold">
+                      {result.matchedItem.brand_name} ({result.matchedItem.salt_name})
+                    </p>
+                  ) : (
+                    <p className="text-xs font-semibold text-red-100">
+                      Detected Salt: {result.detectedSalt}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div
+                className={`rounded-xl p-3.5 space-y-1 ${
+                  result.match
+                    ? 'bg-white border border-emerald-200'
+                    : 'bg-red-700/80 border border-red-400'
+                }`}
+              >
+                <p className="text-base font-semibold leading-relaxed">
+                  {result.spokenText}
+                </p>
+                {result.message_en && (
+                  <p
+                    className={`text-xs font-medium ${
+                      result.match ? 'text-slate-600' : 'text-red-100'
+                    }`}
+                  >
+                    {result.message_en}
+                  </p>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() =>
+                  onPlayAudio({
+                    spokenText: result.spokenText,
+                    audioBase64: result.audioBase64,
+                    audioMimeType: result.audioMimeType,
+                    language,
+                  })
+                }
+                className={`w-full min-h-12 rounded-xl px-4 py-2.5 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer ${
+                  result.match
+                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                    : 'bg-white hover:bg-red-50 text-red-700'
+                }`}
+              >
+                <Volume2 className="w-5 h-5" />
+                <span>
+                  {labels.listen} ({labels.listenSub})
+                </span>
+              </button>
+
+              {!result.match && activePrescription?.clinic_phone && (
+                <a
+                  href={`tel:${cleanTel}`}
+                  className="w-full min-h-14 rounded-xl bg-slate-900 hover:bg-slate-800 text-white px-4 py-2.5 font-bold text-sm flex items-center justify-center gap-2"
+                >
+                  <Phone className="w-5 h-5 text-sky-300" />
+                  <span>
+                    {labels.callClinic}: {activePrescription.clinic_phone}
+                  </span>
+                </a>
+              )}
+            </div>
+          )}
+
+          {demoNotice && (
+            <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 flex items-start gap-3 text-sm">
+              <Info className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <p className="font-bold">{demoNotice}</p>
+                <p className="text-xs font-medium text-amber-800">
+                  Use the 3 Zero-Key Quick-Test Strip presets below to test salt matching and mismatch alerts.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {errorMsg && (
+            <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-xs font-semibold text-amber-950">
+              {errorMsg}
+            </div>
+          )}
+
+          {/* Zero-Key Quick-Test Strip Fixtures */}
+          <div className="space-y-2.5">
+            <h3 className="text-xs font-bold text-slate-600 uppercase tracking-wide">
+              {labels.stripFixturesTitle}
+            </h3>
+            <div className="space-y-2.5">
+              {DEMO_FIXTURES.map((fixture) => (
+                <button
+                  key={fixture.key}
+                  type="button"
+                  disabled={loading || !activePrescription}
+                  onClick={() => handleFixtureClick(fixture.key)}
+                  className="w-full min-h-16 rounded-2xl border border-sky-200 bg-white hover:border-sky-400 hover:bg-sky-50/70 px-4 py-3 text-left flex items-center justify-between gap-3 cursor-pointer disabled:opacity-50 transition"
+                >
+                  <div className="space-y-0.5">
+                    <div className="text-base font-bold text-slate-900 leading-snug">
+                      {fixture.title}
+                    </div>
+                    <div className="text-xs font-medium text-slate-500">
+                      {fixture.subtitle}
+                    </div>
+                  </div>
+                  {loading && <Loader2 className="w-5 h-5 animate-spin text-sky-600 shrink-0" />}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Live Strip Photo Upload */}
+          <div>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              onChange={handleImageUpload}
+              className="hidden"
+              id="strip-photo-upload"
+            />
+            <label
+              htmlFor="strip-photo-upload"
+              className="w-full min-h-16 rounded-2xl border border-dashed border-sky-400 bg-sky-50/40 hover:bg-sky-50 px-4 py-3 flex items-center justify-center gap-3 cursor-pointer transition"
+            >
+              <Camera className="w-5 h-5 text-sky-600 shrink-0" />
+              <div className="text-left">
+                <div className="text-sm font-bold text-slate-900 leading-snug">
+                  {labels.stripUploadBtn}
+                </div>
+                <div className="text-xs font-medium text-sky-700">
+                  {labels.stripUploadSub}
+                </div>
+              </div>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

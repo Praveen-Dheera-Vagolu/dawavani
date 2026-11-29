@@ -1,0 +1,86 @@
+[
+  {
+    "brands": ["glycomet", "glizid"],
+    "distinct_salts": ["metformin", "gliclazide"],
+    "warning_en": "LASA Alert: Glycomet (Metformin) is often confused with Glizid (Gliclazide). Verify blister foil salt before taking.",
+    "warning_hi": "Savdhani: Glycomet (Metformin) aur Glizid (Gliclazide) milte-julte naam hain. Khane se pehle patte par naam jaanch lein.",
+    "warning_te": "Jagratta: Glycomet (Metformin) mariyu Glizid (Gliclazide) perlu oke laaga untayi. Strip meeda salt peru chudandi."
+  },
+  {
+    "brands": ["pan-d", "pantocid dsr"],
+    "distinct_salts": ["pantoprazole + domperidone", "pantoprazole + domperidone sr"],
+    "warning_en": "LASA Alert: Pan-D and Pantocid DSR look/sound similar with different release profiles. Check exact foil label.",
+    "warning_hi": "Savdhani: Pan-D aur Pantocid DSR milte-julte naam hain. Patte par sahi naam aur power jaanch lein.",
+    "warning_te": "Jagratta: Pan-D mariyu Pantocid DSR oke laaga vinipistayi. Strip meeda peru mariyu power check cheyandi."
+  },
+  {
+    "brands": ["azee", "ativan"],
+    "distinct_salts": ["azithromycin", "lorazepam"],
+    "warning_en": "LASA Alert: Azee (antibiotic) and Ativan (sedative) have similar-sounding names. Double-check blister foil immediately.",
+    "warning_hi": "Savdhani: Azee (antibiotic) aur Ativan (neend ki dawai) ke naam milte-julte hain. Patte par naam zaroor padhein.",
+    "warning_te": "Jagratta: Azee (antibiotic) mariyu Ativan (nidra mandu) perlu oke laaga untayi. Strip tappakunda check cheyandi."
+  },
+  {
+    "brands": ["telma", "telsar"],
+    "distinct_salts": ["telmisartan", "telmisartan / combination"],
+    "warning_en": "LASA Alert: Verify blister foil says Telmisartan clearly (Telma is commonly confused with Telsar or combo variants).",
+    "warning_hi": "Savdhani: Patte par Telmisartan naam zaroor jaanch lein (Telma aur Telsar mein aksar bhram hota hai).",
+    "warning_te": "Jagratta: Strip meeda Telmisartan ani unda leda check cheyandi (Telma mariyu Telsar confuse avtayi)."
+  },
+  {
+    "brands": ["crocin", "combiflam"],
+    "distinct_salts": ["paracetamol", "ibuprofen + paracetamol"],
+    "warning_en": "LASA Alert: Crocin (Paracetamol only) vs Combiflam (Ibuprofen + Paracetamol). Verify foil so you do not double-dose NSAIDs.",
+    "warning_hi": "Savdhani: Crocin aur Combiflam alag dawaiyan hain. Dard aur bukhar ki goli khane se pehle patta check karein.",
+    "warning_te": "Jagratta: Crocin mariyu Combiflam veru veru mandulu. Vesukune mundu strip check cheyandi."
+  },
+  {
+    "brands": ["calpol", "calaptin"],
+    "distinct_salts": ["paracetamol", "verapamil"],
+    "warning_en": "Critical LASA Alert: Calpol (fever tablet) and Calaptin (heart/BP drug Verapamil) sound alike. Verify foil strip first.",
+    "warning_hi": "Badi Savdhani: Calpol (bukhar) aur Calaptin (dil/BP ki dawai) milte-julte naam hain. Patta zaroor jaanchein.",
+    "warning_te": "Mukhya Jagratta: Calpol (jwaram) mariyu Calaptin (gunde/BP mandu) oke laaga untayi. Strip chudandi."
+  },
+  {
+    "brands": ["amlokind", "amaryl"],
+    "distinct_salts": ["amlodipine", "glimepiride"],
+    "warning_en": "LASA Alert: Amlokind (BP) and Amaryl (Sugar) start similarly. Confirm blister salt before taking.",
+    "warning_hi": "Savdhani: Amlokind (BP) aur Amaryl (sugar) ke naam milte-julte hain. Patte par salt zaroor padhein.",
+    "warning_te": "Jagratta: Amlokind (BP) mariyu Amaryl (sugar) perlu oke laaga untayi. Strip meeda peru chudandi."
+  },
+  {
+    "brands": ["ecosprin", "ecotrin"],
+    "distinct_salts": ["aspirin", "aspirin enteric coated"],
+    "warning_en": "LASA Alert: Ecosprin and Ecotrin sound alike and may differ in strength (75mg vs 150mg). Check foil strength.",
+    "warning_hi": "Savdhani: Ecosprin aur Ecotrin milte-julte naam hain. Patte par mg power zaroor jaanch lein.",
+    "warning_te": "Jagratta: Ecosprin mariyu Ecotrin oke laaga vinipistayi. Strip meeda mg strength check cheyandi."
+  },
+  {
+    "brands": ["dolo", "dolonex"],
+    "distinct_salts": ["paracetamol", "piroxicam"],
+    "warning_en": "LASA Alert: Dolo (Paracetamol) vs Dolonex (Piroxicam strong NSAID). Verify foil strip carefully.",
+    "warning_hi": "Savdhani: Dolo aur Dolonex alag dawaiyan hain. Dolonex tez dard ki dawai hai; patta check karein.",
+    "warning_te": "Jagratta: Dolo mariyu Dolonex veru veru mandulu. Vesukune mundu strip peru chudandi."
+  },
+  {
+    "brands": ["shelcal", "shellac"],
+    "distinct_salts": ["calcium + vitamin d3", "non-medical / resin look-alike name"],
+    "warning_en": "LASA Alert: Verify blister strip clearly reads Calcium + Vitamin D3 (Shelcal).",
+    "warning_hi": "Savdhani: Patte par Calcium aur Vitamin D3 (Shelcal) ka naam dhyan se padhein.",
+    "warning_te": "Jagratta: Strip meeda Calcium mariyu Vitamin D3 (Shelcal) ani sarigga chudandi."
+  },
+  {
+    "brands": ["rantac", "ranitidine-d"],
+    "distinct_salts": ["ranitidine", "ranitidine + domperidone"],
+    "warning_en": "LASA Alert: Rantac and Ranitidine-D are look-alike acidity brands. Verify exact strip label.",
+    "warning_hi": "Savdhani: Rantac aur Ranitidine-D milte-julte naam hain. Patte par sahi naam jaanch lein.",
+    "warning_te": "Jagratta: Rantac mariyu Ranitidine-D oke laaga untayi. Strip meeda peru chudandi."
+  },
+  {
+    "brands": ["augmentin", "azithral"],
+    "distinct_salts": ["amoxicillin + clavulanate", "azithromycin"],
+    "warning_en": "LASA Alert: Augmentin and Azithral are different antibiotics with different dosing schedules. Verify blister foil.",
+    "warning_hi": "Savdhani: Augmentin aur Azithral do alag antibiotic dawaiyan hain. Patta zaroor check karein.",
+    "warning_te": "Jagratta: Augmentin mariyu Azithral rendu veru veru antibiotics. Strip tappakunda chudandi."
+  }
+]

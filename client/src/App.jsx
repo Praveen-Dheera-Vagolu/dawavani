@@ -403,9 +403,13 @@ export default function App() {
                 <Sparkles className="w-5 h-5 text-sky-600 shrink-0" />
                 <div className="min-w-0">
                   <div className="text-sm font-bold leading-snug truncate">
-                    {health.hasSarvamKey
-                      ? 'Sarvam AI Voice Active'
-                      : labels.demoModeTitle}
+                    {health.hasGeminiKey && health.hasSarvamKey
+                      ? 'Gemini AI + Sarvam Voice Active'
+                      : health.hasSarvamKey
+                        ? 'Sarvam AI Voice Active'
+                        : health.hasGeminiKey
+                          ? 'Gemini AI Active'
+                          : labels.demoModeTitle}
                   </div>
                   <div className="text-xs font-medium text-slate-600 truncate">
                     {apiKey ? `Key: ${apiKey.slice(0, 12)}...` : 'No API key selected'}
@@ -496,6 +500,7 @@ export default function App() {
             <PrescriptionScan
               prescriptions={prescriptions}
               activePrescriptionId={activePrescriptionId}
+              health={health}
               language={language}
               onSelectPrescription={handleSelectPrescription}
               onNewPrescriptionScanned={handleNewPrescriptionScanned}

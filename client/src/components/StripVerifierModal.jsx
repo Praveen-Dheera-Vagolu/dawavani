@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   AlertTriangle,
+  Camera,
   CheckCircle2,
   Loader2,
   Phone,
@@ -12,6 +13,7 @@ import {
 import {
   ensureDawaVaniKey,
   verifyStripFixture,
+  verifyStripImage,
   verifyStripText,
 } from '../utils/api.js';
 import { getLabels } from '../utils/i18n.js';
@@ -108,6 +110,35 @@ export default function StripVerifierModal({
       }
     } catch (err) {
       setErrorMsg(err.message || 'Strip verification failed.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleStripPhotoUpload(event) {
+    const file = event.target.files?.[0];
+    if (!file || !activePrescription) return;
+    event.target.value = '';
+
+    setLoading(true);
+    setErrorMsg('');
+
+    try {
+      const res = await verifyStripImage(file, activePrescription.id, language);
+      setResult(res);
+      if (res?.spokenText || res?.audioBase64) {
+        onPlayAudio({
+          spokenText: res.spokenText,
+          audioBase64: res.audioBase64,
+          audioMimeType: res.audioMimeType,
+          language,
+        });
+      }
+      if (res && !res.match) {
+        onAuditUpdated?.();
+      }
+    } catch (err) {
+      setErrorMsg(err.message || 'Blister strip photo scan failed.');
     } finally {
       setLoading(false);
     }
@@ -265,6 +296,26 @@ export default function StripVerifierModal({
               )}
             </div>
           )}
+
+          {/* Blister Strip Photo Upload (Gemini Vision OCR) */}
+          <div className="space-y-2">
+            <input
+              type="file"
+              accept="image/*"
+              capture="environment"
+              onChange={handleStripPhotoUpload}
+              disabled={loading || !activePrescription}
+              className="hidden"
+              id="strip-photo-upload"
+            />
+            <label
+              htmlFor="strip-photo-upload"
+              className="w-full min-h-14 rounded-2xl border-2 border-dashed border-sky-400 bg-sky-50/70 hover:bg-sky-100 px-4 py-3 flex items-center justify-center gap-2.5 cursor-pointer transition text-sky-950 font-bold text-sm"
+            >
+              <Camera className="w-5 h-5 text-sky-600 shrink-0" />
+              <span>{labels.stripUploadBtn || 'Scan Blister Strip Photo (Gemini AI)'}</span>
+            </label>
+          </div>
 
           {/* Local Strip Salt Text Check */}
           <form onSubmit={handleCustomFoilSubmit} className="space-y-2">

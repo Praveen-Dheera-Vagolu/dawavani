@@ -7,6 +7,7 @@ import {
 import { attemptLogDose, checkDoseStatus } from '../engine/doseGuard.js';
 import { normalizeVoiceQuery } from '../engine/intentNormalizer.js';
 import { requireDawaVaniKey } from '../middleware/apiKeyAuth.js';
+import { generatePrescriptionAssistantReply } from '../services/geminiService.js';
 import {
   synthesizeSpeech,
   transcribeAudio,
@@ -180,8 +181,45 @@ router.post(
         actionType = 'CLARIFY';
       }
 
-      const spokenText = formatSpokenText(actionType, templateContext, language);
-      const spokenTextEn = formatSpokenText(actionType, templateContext, 'en-IN');
+      let spokenText = '';
+      let spokenTextEn = '';
+      let aiModel = null;
+
+      // Grounded Gemini AI Assistant handles open-ended / symptom-based / multi-medicine queries dynamically
+      if (actionType === 'CLARIFY' && transcript.trim()) {
+        const doseStatusMap = {};
+        for (const item of prescription.regimen_items) {
+          doseStatusMap[item.id] = checkDoseStatus(item.id, item.meal_window);
+        }
+        const aiReply = await generatePrescriptionAssistantReply({
+          query: transcript,
+          language,
+          prescription,
+          doseStatusMap,
+        });
+        if (aiReply.ok && aiReply.spokenReply) {
+          spokenText = aiReply.spokenReply;
+          spokenTextEn = aiReply.englishSummary || aiReply.spokenReply;
+          aiModel = aiReply.model || null;
+          if (aiReply.matchedItem) {
+            matchedItem = aiReply.matchedItem;
+          }
+          actionType =
+            matchedItem?.status === 'NEEDS_VERIFICATION'
+              ? 'CALL_CLINIC'
+              : aiReply.suggestedAction || 'AI_GUIDANCE';
+          if (actionType === 'CALL_CLINIC') {
+            clinicPhone = prescription.clinic_phone;
+            reason = 'NEEDS_VERIFICATION';
+          }
+        }
+      }
+
+      if (!spokenText) {
+        spokenText = formatSpokenText(actionType, templateContext, language);
+        spokenTextEn = formatSpokenText(actionType, templateContext, 'en-IN');
+      }
+
       const tts = await synthesizeSpeech(spokenText, language);
 
       return res.json({
@@ -194,6 +232,7 @@ router.post(
         clinicPhone,
         spokenText,
         spokenTextEn,
+        aiModel,
         audioBase64: tts.audioBase64,
         audioMimeType: tts.audioMimeType,
         ttsFallback: tts.audioBase64 ? 'sarvam' : 'browser',

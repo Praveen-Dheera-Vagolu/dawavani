@@ -482,6 +482,16 @@ export function getQuickVoiceChips(activePrescription, language = 'hi-IN') {
 
   return [
     {
+      id: 'ai-overview',
+      label: isTe
+        ? 'నా చీటీలోని అన్ని మందులు చెప్పండి'
+        : 'मेरे पर्चे की सभी दवाइयाँ और समय बताइए',
+      englishHint: 'AI Assistant -> Dynamic Rx Summary',
+      transcript: isTe
+        ? 'నా చీటీలో ఏ ఏ మందులు ఉన్నాయి, ఏది ఎప్పుడు వేసుకోవాలి?'
+        : 'मेरे पर्चे में कौन-कौन सी दवाइयाँ हैं और किस समय लेनी हैं?',
+    },
+    {
       id: 'custom-timing',
       label: isTe
         ? `${firstBrand} ఎప్పుడు వేసుకోవాలి?`

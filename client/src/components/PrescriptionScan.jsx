@@ -7,6 +7,7 @@ import {
   Loader2,
   Plus,
   ShieldCheck,
+  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
@@ -74,6 +75,7 @@ const QUICK_MEDICINE_PRESETS = [
 export default function PrescriptionScan({
   prescriptions,
   activePrescriptionId,
+  health,
   language,
   onSelectPrescription,
   onNewPrescriptionScanned,
@@ -88,9 +90,10 @@ export default function PrescriptionScan({
   const [hasPreviewImage, setHasPreviewImage] = useState(false);
   const [maskHeader, setMaskHeader] = useState(true);
   const [builderOpen, setBuilderOpen] = useState(false);
-  const [clinicName, setClinicName] = useState('Local OPD Clinic');
-  const [clinicPhone, setClinicPhone] = useState('+91-40-27891011');
-  const [draftItems, setDraftItems] = useState([QUICK_MEDICINE_PRESETS[0]]);
+  const [showManualForm, setShowManualForm] = useState(false);
+  const [clinicName, setClinicName] = useState('');
+  const [clinicPhone, setClinicPhone] = useState('');
+  const [draftItems, setDraftItems] = useState([]);
   const [customBrand, setCustomBrand] = useState('');
   const [customSalt, setCustomSalt] = useState('');
   const [customStrength, setCustomStrength] = useState('');
@@ -98,6 +101,7 @@ export default function PrescriptionScan({
   const [customClarity, setCustomClarity] = useState('95');
   const [scanning, setScanning] = useState(false);
   const [uploadError, setUploadError] = useState('');
+  const hasGeminiKey = Boolean(health?.hasGeminiKey);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -173,6 +177,7 @@ export default function PrescriptionScan({
       URL.revokeObjectURL(objectUrl);
       loadedImageRef.current = img;
       setHasPreviewImage(true);
+      setShowManualForm(false);
       setBuilderOpen(true);
     };
     img.onerror = () => {
@@ -186,6 +191,7 @@ export default function PrescriptionScan({
     loadedImageRef.current = null;
     setHasPreviewImage(false);
     setBuilderOpen(false);
+    setShowManualForm(false);
     setUploadError('');
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
@@ -219,6 +225,50 @@ export default function PrescriptionScan({
     setCustomSalt('');
     setCustomStrength('');
     setCustomFreq('');
+  }
+
+  async function handleScanWithGemini() {
+    if (!hasPreviewImage || !canvasRef.current) {
+      setUploadError('Attach a doctor prescription photo first.');
+      return;
+    }
+
+    setScanning(true);
+    setUploadError('');
+
+    try {
+      const imageBlob = await new Promise((resolve) =>
+        canvasRef.current.toBlob(resolve, 'image/jpeg', 0.9)
+      );
+
+      const result = await submitLocalPrescription({
+        clinicName: clinicName.trim(),
+        clinicPhone: clinicPhone.trim(),
+        items: null,
+        imageBlob,
+        language,
+      });
+
+      if (result?.ok && result?.prescription) {
+        clearBuilder();
+        onNewPrescriptionScanned(result.prescription);
+        if (result.spokenText || result.audioBase64) {
+          onPlayAudio({
+            spokenText: result.spokenText,
+            audioBase64: result.audioBase64,
+            audioMimeType: result.audioMimeType,
+            language,
+          });
+        }
+        return;
+      }
+
+      setUploadError(result?.message || result?.error || 'Could not extract medicines from photo.');
+    } catch (err) {
+      setUploadError(err.message || 'Gemini prescription scan failed.');
+    } finally {
+      setScanning(false);
+    }
   }
 
   async function handleConfirmLocalSave() {
@@ -362,34 +412,48 @@ export default function PrescriptionScan({
           />
           <label
             htmlFor="rx-photo-upload"
-            className="w-full min-h-16 rounded-2xl border border-dashed border-sky-400 bg-white hover:bg-sky-50 px-3 py-3 flex flex-col items-center justify-center gap-1 cursor-pointer transition shadow-sm text-center"
+            className="w-full min-h-16 rounded-2xl border-2 border-dashed border-sky-400 bg-white hover:bg-sky-50 px-3 py-3 flex flex-col items-center justify-center gap-1 cursor-pointer transition shadow-sm text-center"
           >
             <Camera className="w-5 h-5 text-sky-600" />
             <span className="text-xs font-bold text-slate-900 leading-snug">
-              Attach Slip Photo
+              {labels.uploadBtn || 'Scan Rx Photo (Gemini AI)'}
             </span>
           </label>
         </div>
 
         <button
           type="button"
-          onClick={() => setBuilderOpen((prev) => !prev)}
+          onClick={() => {
+            setBuilderOpen((prev) => {
+              const next = !prev;
+              if (next) setShowManualForm(true);
+              return next;
+            });
+          }}
           className="w-full min-h-16 rounded-2xl border border-sky-200 bg-sky-50 hover:bg-sky-100 px-3 py-3 flex flex-col items-center justify-center gap-1 cursor-pointer transition shadow-sm text-center"
         >
           <FilePlus2 className="w-5 h-5 text-sky-600" />
           <span className="text-xs font-bold text-slate-900 leading-snug">
-            Enter Slip Locally
+            Enter Slip Manually
           </span>
         </button>
       </div>
 
-      {/* Local Prescription Builder + Optional DPDP Masked Image */}
+      {/* Dynamic Gemini Photo Scanner + Optional Manual Builder */}
       {builderOpen && (
         <div className="rounded-2xl border border-sky-200 bg-white p-4 space-y-3 shadow-sm">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-              <ShieldCheck className="w-5 h-5 text-sky-600 shrink-0" />
-              <span>Local Prescription Builder</span>
+              {hasPreviewImage ? (
+                <Sparkles className="w-5 h-5 text-sky-600 shrink-0" />
+              ) : (
+                <ShieldCheck className="w-5 h-5 text-sky-600 shrink-0" />
+              )}
+              <span>
+                {hasPreviewImage
+                  ? 'Gemini AI Prescription Reader'
+                  : 'Manual Prescription Builder'}
+              </span>
             </div>
             <button
               type="button"
@@ -423,8 +487,46 @@ export default function PrescriptionScan({
                   </div>
                 </div>
               </label>
+
+              <button
+                type="button"
+                onClick={handleScanWithGemini}
+                disabled={scanning}
+                className="w-full min-h-16 rounded-2xl bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white px-4 py-3 flex items-center justify-center gap-3 cursor-pointer shadow-sm transition"
+              >
+                {scanning ? (
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                ) : (
+                  <Sparkles className="w-5 h-5 text-sky-100" />
+                )}
+                <div className="text-left">
+                  <div className="text-base font-bold leading-snug">
+                    {scanning
+                      ? 'Reading Doctor Prescription...'
+                      : labels.confirmScanBtn || 'Read Prescription with Gemini AI'}
+                  </div>
+                  <div className="text-xs font-medium text-sky-100">
+                    {hasGeminiKey
+                      ? 'Dynamically extracts medicines from this photo (no hardcoded drugs)'
+                      : 'Requires GEMINI_API_KEY in server environment (or enter manually below)'}
+                  </div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowManualForm((prev) => !prev)}
+                className="w-full text-xs font-bold text-sky-700 hover:text-sky-900 py-1 cursor-pointer"
+              >
+                {showManualForm
+                  ? 'Hide Manual Entry Form'
+                  : 'Or Add / Edit Medicines Manually'}
+              </button>
             </div>
           )}
+
+          {(!hasPreviewImage || showManualForm) && (
+            <div className="space-y-3 pt-1">
 
           {/* Clinic Details */}
           <div className="grid grid-cols-2 gap-2.5">
@@ -556,15 +658,17 @@ export default function PrescriptionScan({
             ) : (
               <ShieldCheck className="w-5 h-5 text-sky-100" />
             )}
-            <div className="text-left">
-              <div className="text-base font-bold leading-snug">
-                Save & Evaluate Locally
-              </div>
-              <div className="text-xs font-medium text-sky-100">
-                Runs 4 Clinical Safety Gates with DawaVani Key
-              </div>
+                <div className="text-left">
+                  <div className="text-base font-bold leading-snug">
+                    Save & Evaluate Manually
+                  </div>
+                  <div className="text-xs font-medium text-sky-100">
+                    Runs 4 Clinical Safety Gates with DawaVani Key
+                  </div>
+                </div>
+              </button>
             </div>
-          </button>
+          )}
         </div>
       )}
 

@@ -10,6 +10,10 @@ import {
 import { evaluatePrescriptionBatch } from '../engine/safetyEngine.js';
 import { verifyBlisterStrip } from '../engine/stripMatcher.js';
 import { requireDawaVaniKey } from '../middleware/apiKeyAuth.js';
+import {
+  extractBlisterStripFromImage,
+  extractPrescriptionFromImage,
+} from '../services/geminiService.js';
 import { synthesizeSpeech } from '../services/sarvamService.js';
 import { formatSpokenText } from '../utils/spokenTemplates.js';
 
@@ -100,17 +104,52 @@ router.post(
         }
       }
 
+      let clinicName =
+        String(req.body?.clinic_name || '').trim() || 'Local OPD Clinic';
+      let clinicPhone = String(req.body?.clinic_phone || '').trim() || null;
+      let extractionSource = 'manual';
+      let geminiModel = null;
+
+      // Dynamic Gemini Vision Prescription Reader when an image is uploaded without manual items
+      if ((!Array.isArray(rawItems) || rawItems.length === 0) && req.file) {
+        const extracted = await extractPrescriptionFromImage(
+          req.file.buffer,
+          req.file.mimetype,
+          language
+        );
+        if (!extracted.ok) {
+          return res.status(extracted.keyMissing ? 400 : 422).json({
+            ok: false,
+            keyMissing: Boolean(extracted.keyMissing),
+            error: extracted.error || 'Could not read prescription image.',
+          });
+        }
+        if (!Array.isArray(extracted.items) || extracted.items.length === 0) {
+          return res.status(422).json({
+            ok: false,
+            error:
+              extracted.unreadable_reason ||
+              'No readable medicines were found in that photo. Try a clearer photo of the prescription.',
+          });
+        }
+        rawItems = extracted.items;
+        extractionSource = 'gemini';
+        geminiModel = extracted.model || null;
+        if (!req.body?.clinic_name || req.body.clinic_name === 'Local OPD Clinic') {
+          clinicName = extracted.clinic_name || clinicName;
+        }
+        if (!clinicPhone && extracted.clinic_phone) {
+          clinicPhone = String(extracted.clinic_phone).trim();
+        }
+      }
+
       if (!Array.isArray(rawItems) || rawItems.length === 0) {
         return res.status(400).json({
           ok: false,
           error:
-            'Provide prescription items (brand_name, salt_name, strength, timing) or sampleKey.',
+            'Upload a doctor prescription photo or provide prescription items.',
         });
       }
-
-      const clinicName =
-        String(req.body?.clinic_name || '').trim() || 'Local OPD Clinic';
-      const clinicPhone = String(req.body?.clinic_phone || '').trim() || null;
 
       const evaluatedItems = evaluatePrescriptionBatch(rawItems, clinicPhone);
       const saved = insertPrescriptionWithItems(
@@ -149,6 +188,8 @@ router.post(
         audioBase64: tts.audioBase64,
         audioMimeType: tts.audioMimeType,
         ttsFallback: tts.audioBase64 ? 'sarvam' : 'browser',
+        extractionSource,
+        model: geminiModel,
         dpdpImageAttached: Boolean(req.file),
       });
     } catch (error) {
@@ -180,6 +221,26 @@ router.post(
         DEMO_STRIP_FIXTURES[req.body.demoFixture]
       ) {
         foilInput = DEMO_STRIP_FIXTURES[req.body.demoFixture];
+      } else if (req.file) {
+        const extractedStrip = await extractBlisterStripFromImage(
+          req.file.buffer,
+          req.file.mimetype
+        );
+        if (!extractedStrip.ok) {
+          return res.status(extractedStrip.keyMissing ? 400 : 422).json({
+            ok: false,
+            keyMissing: Boolean(extractedStrip.keyMissing),
+            error: extractedStrip.error || 'Could not read blister strip photo.',
+          });
+        }
+        foilInput = {
+          brand_name: String(extractedStrip.data?.brand_name || '').trim(),
+          salt_name: String(
+            extractedStrip.data?.salt_name ||
+              extractedStrip.data?.raw_foil_text ||
+              ''
+          ).trim(),
+        };
       } else if (req.body?.salt_name || req.body?.brand_name) {
         foilInput = {
           brand_name: String(req.body.brand_name || '').trim(),
@@ -190,7 +251,7 @@ router.post(
       } else {
         return res.status(400).json({
           ok: false,
-          error: 'Provide demoFixture, foilText, or brand_name/salt_name.',
+          error: 'Upload a blister strip photo, or provide foilText / brand_name / demoFixture.',
         });
       }
 

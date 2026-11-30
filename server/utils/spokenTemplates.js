@@ -134,13 +134,18 @@ export function formatSpokenText(actionType, context = {}, language = 'hi-IN') {
     case 'SCAN_SUMMARY': {
       const items = context.items || context.prescription?.regimen_items || [];
       const count = items.length;
+      const brandList = items
+        .slice(0, 4)
+        .map((i) => i.brand_name)
+        .filter(Boolean)
+        .join(', ');
       const flaggedCount = items.filter(
         (i) => i.status === 'NEEDS_VERIFICATION'
       ).length;
       const lasaCount = items.filter((i) => i.status === 'LASA_WARNING').length;
 
       if (lang === 'hi') {
-        let msg = `आपका पर्चा सुरक्षित कर लिया गया है। इसमें ${count} दवाइयाँ दर्ज की गई हैं।`;
+        let msg = `आपका पर्चा सुरक्षित कर लिया गया है। इसमें ${count} दवाइयाँ${brandList ? ` (${brandList})` : ''} दर्ज की गई हैं।`;
         if (flaggedCount > 0) {
           msg += ` सावधान: ${flaggedCount} दवाई की लिखावट साफ नहीं है, लेने से पहले क्लिनिक पर फोन करके पक्का करें।`;
         } else if (lasaCount > 0) {
@@ -149,7 +154,7 @@ export function formatSpokenText(actionType, context = {}, language = 'hi-IN') {
         return msg;
       }
       if (lang === 'te') {
-        let msg = `మీ మందుల చీటీ సేవ్ చేయబడింది. ఇందులో ${count} మందులు నమోదయ్యాయి.`;
+        let msg = `మీ మందుల చీటీ సేవ్ చేయబడింది. ఇందులో ${count} మందులు${brandList ? ` (${brandList})` : ''} నమోదయ్యాయి.`;
         if (flaggedCount > 0) {
           msg += ` జాగ్రత్త: ${flaggedCount} మందు వివరాలు స్పష్టంగా లేవు, వేసుకునే ముందు క్లినిక్ కు కాల్ చేసి నిర్ధారించుకోండి.`;
         } else if (lasaCount > 0) {
@@ -157,7 +162,7 @@ export function formatSpokenText(actionType, context = {}, language = 'hi-IN') {
         }
         return msg;
       }
-      let msgEn = `Your prescription has been saved with ${count} medicine${count === 1 ? '' : 's'}.`;
+      let msgEn = `Your prescription has been saved with ${count} medicine${count === 1 ? '' : 's'}${brandList ? ` (${brandList})` : ''}.`;
       if (flaggedCount > 0) {
         msgEn += ` Warning: ${flaggedCount} item${flaggedCount === 1 ? '' : 's'} need clinic verification before taking.`;
       }

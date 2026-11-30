@@ -36,15 +36,27 @@ export function generateDawaVaniApiKey() {
 }
 
 /**
- * Returns runtime configuration combining local DawaVani auth and optional Sarvam AI voice.
+ * Returns runtime configuration combining local DawaVani auth, Sarvam voice, and Gemini AI.
  */
 export function getRuntimeConfig() {
   const envMasterKey = (process.env.DAWAVANI_API_KEY || '').trim();
   const hasSarvamKey = isValidExternalKey(process.env.SARVAM_API_KEY);
+  const hasGeminiKey = isValidExternalKey(process.env.GEMINI_API_KEY);
+
+  let mode = 'local';
+  if (hasSarvamKey && hasGeminiKey) {
+    mode = 'live-ai-voice';
+  } else if (hasSarvamKey) {
+    mode = 'live-voice';
+  } else if (hasGeminiKey) {
+    mode = 'live-ai';
+  }
+
   return {
-    mode: hasSarvamKey ? 'live-voice' : 'local',
+    mode,
     authProvider: 'dawavani',
     hasSarvamKey,
+    hasGeminiKey,
     hasEnvMasterKey: isValidDawaVaniKeyFormat(envMasterKey),
   };
 }

@@ -134,10 +134,12 @@ export async function submitLocalPrescription({
   if (imageBlob) {
     const formData = new FormData();
     formData.append('image', imageBlob, 'redacted-prescription.jpg');
-    formData.append('clinic_name', clinicName || 'Local OPD Clinic');
-    formData.append('clinic_phone', clinicPhone || '');
+    if (clinicName) formData.append('clinic_name', clinicName);
+    if (clinicPhone) formData.append('clinic_phone', clinicPhone);
     formData.append('language', language);
-    formData.append('items', JSON.stringify(items));
+    if (Array.isArray(items) && items.length > 0) {
+      formData.append('items', JSON.stringify(items));
+    }
 
     return fetchWithAutoRefresh('/api/prescriptions/scan', () => ({
       method: 'POST',
@@ -256,5 +258,22 @@ export async function verifyStripFixture(
       prescriptionId,
       language,
     }),
+  }));
+}
+
+export async function verifyStripImage(
+  imageBlob,
+  prescriptionId,
+  language = 'hi-IN'
+) {
+  const formData = new FormData();
+  formData.append('image', imageBlob, 'blister-strip.jpg');
+  formData.append('prescriptionId', String(prescriptionId));
+  formData.append('language', language);
+
+  return fetchWithAutoRefresh('/api/prescriptions/verify-strip', () => ({
+    method: 'POST',
+    headers: buildAuthHeaders(),
+    body: formData,
   }));
 }

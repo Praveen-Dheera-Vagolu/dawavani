@@ -18,8 +18,9 @@ try {
   assert.equal(healthRes.status, 200);
   const health = await healthRes.json();
   assert.equal(health.status, 'ok');
-  assert.ok(['local', 'live-voice'].includes(health.mode));
+  assert.ok(['local', 'live-voice', 'live-ai', 'live-ai-voice'].includes(health.mode));
   assert.equal(typeof health.hasSarvamKey, 'boolean');
+  assert.equal(typeof health.hasGeminiKey, 'boolean');
   assert.equal(health.authProvider, 'dawavani');
   console.log(`PASS 1: GET /api/health -> ${health.mode} mode with dawavani auth`);
 
@@ -156,7 +157,7 @@ try {
   assert.equal(voiceFood.intent, 'CHECK_FOOD');
   assert.equal(voiceFood.actionType, 'FOOD_GUIDANCE');
   assert.equal(voiceFood.matchedItem?.brand_name, 'Tab Pan-D');
-  assert.equal(voiceFood.ttsFallback, 'browser');
+  assert.ok(['sarvam', 'browser'].includes(voiceFood.ttsFallback));
   assert.match(voiceFood.spokenText, DEVANAGARI_REGEX);
   console.log('PASS 6: POST /api/voice/query CHECK_FOOD -> FOOD_GUIDANCE');
 

@@ -213,7 +213,9 @@ export function evaluatePrescriptionItem(rawItem, clinicPhone) {
 
   const rule = findPharmacologyRule(saltName);
   const lasaConflict = findLasaConflict(brandName);
-  const riskTier = rule?.risk_tier || 'MODERATE';
+  const hintedRisk = String(rawItem?.risk_tier_hint || '').trim().toUpperCase();
+  const validHintedRisk = ['LOW', 'MODERATE', 'HIGH'].includes(hintedRisk) ? hintedRisk : null;
+  const riskTier = rule?.risk_tier || validHintedRisk || 'MODERATE';
   const decoded = decodeLatinShorthand(rawItem?.frequency_raw, rawItem?.meal_raw);
 
   // Gate 1: OCR Confidence Gate (< 85)
@@ -299,12 +301,26 @@ export function evaluatePrescriptionItem(rawItem, clinicPhone) {
   let instructions;
 
   if (mealWindow) {
-    instructions = buildPrescriptionInstructions(
+    const genericInstructions = buildPrescriptionInstructions(
       brandName,
       mealWindow,
       scheduleWindows,
       rule
     );
+    instructions = {
+      instruction_en:
+        !rule && rawItem?.instruction_en
+          ? String(rawItem.instruction_en).trim()
+          : genericInstructions.instruction_en,
+      instruction_hi:
+        !rule && rawItem?.instruction_hi
+          ? String(rawItem.instruction_hi).trim()
+          : genericInstructions.instruction_hi,
+      instruction_te:
+        !rule && rawItem?.instruction_te
+          ? String(rawItem.instruction_te).trim()
+          : genericInstructions.instruction_te,
+    };
   } else if (rule && rule.default_window) {
     mealWindow = rule.default_window;
     timingSource = 'PHARMACOLOGY_FALLBACK';
@@ -343,7 +359,9 @@ export function evaluatePrescriptionItem(rawItem, clinicPhone) {
   }
 
   const baseFoodWarningEn =
-    rule?.food_warning_en || 'Take with a full glass of plain water.';
+    rule?.food_warning_en ||
+    (rawItem?.food_warning ? String(rawItem.food_warning).trim() : null) ||
+    'Take with a full glass of plain water.';
   const foodWarningEn = lasaMetadata.lasa_warning_en
     ? `${lasaMetadata.lasa_warning_en} ${baseFoodWarningEn}`
     : baseFoodWarningEn;

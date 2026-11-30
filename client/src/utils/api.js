@@ -113,13 +113,17 @@ export async function resetPrescriptionDoses(prescriptionId) {
 export async function sendVoiceAudioQuery(
   audioBlob,
   prescriptionId,
-  language = 'hi-IN'
+  language = 'hi-IN',
+  { selectedItemId = null, activeItemId = null, pendingIntent = null } = {}
 ) {
   const filename = audioBlob?.type?.includes('mp4') ? 'audio.mp4' : 'audio.webm';
   const formData = new FormData();
   formData.append('audio', audioBlob, filename);
   formData.append('prescriptionId', String(prescriptionId));
   formData.append('language', language);
+  if (selectedItemId) formData.append('selectedItemId', String(selectedItemId));
+  if (activeItemId) formData.append('activeItemId', String(activeItemId));
+  if (pendingIntent) formData.append('pendingIntent', String(pendingIntent));
 
   const res = await fetch('/api/voice/query', {
     method: 'POST',
@@ -131,7 +135,8 @@ export async function sendVoiceAudioQuery(
 export async function sendVoiceTextQuery(
   transcript,
   prescriptionId,
-  language = 'hi-IN'
+  language = 'hi-IN',
+  { selectedItemId = null, activeItemId = null, pendingIntent = null } = {}
 ) {
   const res = await fetch('/api/voice/query', {
     method: 'POST',
@@ -140,6 +145,9 @@ export async function sendVoiceTextQuery(
       transcript,
       prescriptionId,
       language,
+      ...(selectedItemId ? { selectedItemId } : {}),
+      ...(activeItemId ? { activeItemId } : {}),
+      ...(pendingIntent ? { pendingIntent } : {}),
     }),
   });
   return parseJsonSafe(res);

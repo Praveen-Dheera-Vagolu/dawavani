@@ -238,13 +238,19 @@ export function formatSpokenText(actionType, context = {}, language = 'hi-IN') {
 
     case 'TIMING_GUIDANCE': {
       const mealText = getMealPhrase(item?.meal_window, lang);
+      const customNote =
+        lang === 'hi'
+          ? item?.instruction_hi
+          : lang === 'te'
+            ? item?.instruction_te
+            : item?.instruction_en;
       if (lang === 'hi') {
-        return `${medName} को ${mealText} पानी के साथ लेना है।`;
+        return `${medName}${item?.appearance ? ` (${item.appearance})` : ''} को ${mealText} पानी के साथ लेना है।${customNote ? ` ${customNote}` : ''}`;
       }
       if (lang === 'te') {
-        return `${medNameTe} ను ${mealText} నీళ్ళతో వేసుకోవాలి.`;
+        return `${medNameTe}${item?.appearance ? ` (${item.appearance})` : ''} ను ${mealText} నీళ్ళతో వేసుకోవాలి.${customNote ? ` ${customNote}` : ''}`;
       }
-      return `Take ${medNameEn} ${mealText} with water.`;
+      return `Take ${medNameEn}${item?.appearance ? ` (${item.appearance})` : ''} ${mealText} with water.${customNote ? ` ${customNote}` : ''}`;
     }
 
     case 'FOOD_GUIDANCE': {
@@ -257,6 +263,25 @@ export function formatSpokenText(actionType, context = {}, language = 'hi-IN') {
         return `${medNameTe} ను ${mealText} వేసుకోవాలి. ${tip}`;
       }
       return `Take ${medNameEn} ${mealText}. ${tip}`;
+    }
+
+    case 'MEDICINE_OVERVIEW': {
+      const mealText = getMealPhrase(item?.meal_window, lang);
+      const tip = getNativeFoodTip(item, lang);
+      const takenPrefix = context.alreadyTakenToday
+        ? lang === 'hi'
+          ? 'आप यह दवाई आज पहले ही ले चुके हैं। '
+          : lang === 'te'
+            ? 'మీరు ఈ మందును ఈరోజు ఇప్పటికే వేసుకున్నారు. '
+            : 'You have already logged this medicine today. '
+        : '';
+      if (lang === 'hi') {
+        return `${takenPrefix}${medName} (${item?.salt_name || ''}${item?.appearance ? `, ${item.appearance}` : ''}) को ${mealText} लेना है। ${tip}`;
+      }
+      if (lang === 'te') {
+        return `${takenPrefix}${medNameTe} (${item?.salt_name || ''}${item?.appearance ? `, ${item.appearance}` : ''}) ను ${mealText} వేసుకోవాలి. ${tip}`;
+      }
+      return `${takenPrefix}${medNameEn} (${item?.salt_name || ''}${item?.appearance ? `, ${item.appearance}` : ''}): take ${mealText}. ${tip}`;
     }
 
     case 'SAFE_TO_TAKE': {

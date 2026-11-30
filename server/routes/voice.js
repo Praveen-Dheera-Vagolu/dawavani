@@ -24,6 +24,15 @@ router.post(
     try {
       const language = req.body?.language || 'hi-IN';
       const rawRxId = req.body?.prescriptionId;
+      const selectedItemId = req.body?.selectedItemId
+        ? Number(req.body.selectedItemId)
+        : null;
+      const priorActiveItemId = req.body?.activeItemId
+        ? Number(req.body.activeItemId)
+        : null;
+      const priorPendingIntent = req.body?.pendingIntent
+        ? String(req.body.pendingIntent).trim()
+        : null;
 
       if (!rawRxId || !/^\d+$/.test(String(rawRxId))) {
         return res.status(400).json({ ok: false, error: 'Valid prescriptionId is required' });
@@ -71,16 +80,43 @@ router.post(
         prescription.regimen_items,
         language
       );
-      const intent = normalized.intent;
-      let matchedItem = normalized.matchedItem;
+      const rawIntent = normalized.intent;
+      let matchedItem = selectedItemId
+        ? prescription.regimen_items.find((i) => i.id === selectedItemId) || null
+        : normalized.matchedItem;
+
+      // Keep active conversation tablet on follow-up questions that don't name a new tablet
+      if (
+        !matchedItem &&
+        rawIntent !== 'NOISE_OR_EMPTY' &&
+        rawIntent !== 'UNRESOLVED' &&
+        priorActiveItemId
+      ) {
+        matchedItem =
+          prescription.regimen_items.find((i) => i.id === priorActiveItemId) || null;
+      }
 
       if (
         !matchedItem &&
-        intent !== 'NOISE_OR_EMPTY' &&
+        rawIntent !== 'NOISE_OR_EMPTY' &&
         prescription.regimen_items.length === 1
       ) {
         matchedItem = prescription.regimen_items[0];
       }
+
+      const RESUMABLE_INTENTS = new Set([
+        'CHECK_FOOD',
+        'CHECK_TIMING',
+        'CHECK_DOUBLE_DOSE',
+        'LOG_DOSE',
+      ]);
+      const intent =
+        rawIntent === 'UNRESOLVED' &&
+        matchedItem &&
+        priorPendingIntent &&
+        RESUMABLE_INTENTS.has(priorPendingIntent)
+          ? priorPendingIntent
+          : rawIntent;
 
       let actionType = 'CLARIFY';
       let clinicPhone = null;
@@ -173,6 +209,14 @@ router.post(
         actionType = matchedItem ? 'FOOD_GUIDANCE' : 'CLARIFY';
       } else if (intent === 'CHECK_TIMING') {
         actionType = matchedItem ? 'TIMING_GUIDANCE' : 'CLARIFY';
+      } else if (matchedItem) {
+        const doseStatus = checkDoseStatus(matchedItem.id, matchedItem.meal_window);
+        actionType = 'MEDICINE_OVERVIEW';
+        templateContext = {
+          matchedItem,
+          clinicPhone: prescription.clinic_phone,
+          alreadyTakenToday: Boolean(doseStatus?.taken),
+        };
       } else {
         actionType = 'CLARIFY';
       }
@@ -181,7 +225,7 @@ router.post(
       let spokenTextEn = '';
       let aiModel = null;
 
-      // Grounded Gemini AI Assistant handles open-ended / symptom-based / multi-medicine queries dynamically
+      // Grounded Gemini AI Assistant handles open-ended queries when no deterministic tablet matched
       if (actionType === 'CLARIFY' && transcript.trim()) {
         const doseStatusMap = {};
         for (const item of prescription.regimen_items) {
@@ -218,6 +262,14 @@ router.post(
 
       const tts = await synthesizeSpeech(spokenText, language);
 
+      const pillChoices = prescription.regimen_items.map((item) => ({
+        id: item.id,
+        brand_name: item.brand_name,
+        appearance: item.appearance,
+        strength: item.strength,
+        status: item.status,
+      }));
+
       return res.json({
         ok: true,
         transcript,
@@ -225,6 +277,14 @@ router.post(
         actionType,
         reason,
         matchedItem,
+        activeItemId: matchedItem?.id ?? priorActiveItemId ?? null,
+        pendingIntent:
+          actionType === 'CLARIFY'
+            ? rawIntent !== 'UNRESOLVED'
+              ? rawIntent
+              : 'MEDICINE_OVERVIEW'
+            : null,
+        pillChoices,
         clinicPhone,
         spokenText,
         spokenTextEn,

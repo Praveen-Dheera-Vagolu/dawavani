@@ -63,7 +63,7 @@ const INTENT_KEYWORDS = {
 const ALIAS_EXPANSION_GROUPS = [
   {
     canonical: ['peeli', 'yellow', 'capsule'],
-    terms: ['peeli', 'yellow', 'పసుపు', 'पीली', 'पीला'],
+    terms: ['peeli', 'peela', 'yellow', 'పసుపు', 'पीली', 'पीला'],
   },
   {
     canonical: ['safed', 'tella', 'white'],
@@ -72,6 +72,10 @@ const ALIAS_EXPANSION_GROUPS = [
   {
     canonical: ['gulabi', 'pink'],
     terms: ['gulabi', 'pink', 'गुलाबी', 'గులాబీ'],
+  },
+  {
+    canonical: ['blue', 'neeli'],
+    terms: ['blue', 'neeli', 'neela', 'నీలం', 'नीली', 'नीला'],
   },
   {
     canonical: ['sugar', 'madhumeh', 'metformin', 'diabetes'],
@@ -182,7 +186,28 @@ function resolveMatchedItem(transcript, regimenItems = []) {
 
     for (const appWord of appearanceLower.split(/\s+/).filter(Boolean)) {
       if (appWord.length >= 3 && tokenSet.has(appWord)) {
-        score += 3;
+        score += 4;
+      }
+    }
+
+    // Disambiguate flat/small white steroid vs round white sugar pill when color/symptom words appear
+    if (appearanceLower.includes('white') && tokenSet.has('white')) {
+      if (
+        lower.includes('round') ||
+        lower.includes('sugar') ||
+        lower.includes('diabetes') ||
+        lower.includes('glycomet')
+      ) {
+        score += appearanceLower.includes('round') ? 4 : 0;
+      }
+      if (
+        lower.includes('small') ||
+        lower.includes('flat') ||
+        lower.includes('steroid') ||
+        lower.includes('swelling') ||
+        lower.includes('sujan')
+      ) {
+        score += appearanceLower.includes('flat') || appearanceLower.includes('small') ? 4 : 0;
       }
     }
 

@@ -258,7 +258,10 @@ export function createBrowserSpeechRecognizer({
 
   return {
     start() {
-      scheduleDebounce();
+      debounceTimer = setTimeout(() => {
+        const combined = `${accumulatedFinal} ${latestInterim}`.trim();
+        finalizeOnce(combined);
+      }, 6000);
       recognition.start();
     },
     stop() {

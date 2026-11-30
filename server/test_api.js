@@ -255,7 +255,91 @@ try {
   }
   console.log('PASS 8: Apollo Prednisolone refusal, NOISE_RETRY & reset');
 
-  console.log('\nALL 8 ROUND-2 INTEGRATION TESTS PASSED!');
+  // 9) Multi-turn color switching & contextual follow-ups (4+ conversation turns)
+  const turn1Res = await fetch(`${baseUrl}/api/voice/query`, {
+    method: 'POST',
+    headers: jsonHeaders,
+    body: JSON.stringify({
+      prescriptionId: janyaRx.id,
+      transcript: 'Yellow',
+      language: 'en-IN',
+    }),
+  });
+  assert.equal(turn1Res.status, 200);
+  const turn1 = await turn1Res.json();
+  assert.equal(turn1.actionType, 'MEDICINE_OVERVIEW');
+  assert.equal(turn1.matchedItem?.brand_name, 'Tab Pan-D');
+
+  const turn2Res = await fetch(`${baseUrl}/api/voice/query`, {
+    method: 'POST',
+    headers: jsonHeaders,
+    body: JSON.stringify({
+      prescriptionId: janyaRx.id,
+      transcript: 'Should I take it on an empty stomach?',
+      language: 'en-IN',
+      activeItemId: turn1.activeItemId,
+    }),
+  });
+  assert.equal(turn2Res.status, 200);
+  const turn2 = await turn2Res.json();
+  assert.equal(turn2.actionType, 'FOOD_GUIDANCE');
+  assert.equal(turn2.matchedItem?.brand_name, 'Tab Pan-D');
+  assert.notEqual(turn2.spokenText, turn1.spokenText);
+
+  const turn3Res = await fetch(`${baseUrl}/api/voice/query`, {
+    method: 'POST',
+    headers: jsonHeaders,
+    body: JSON.stringify({
+      prescriptionId: janyaRx.id,
+      transcript: 'Pink',
+      language: 'en-IN',
+      activeItemId: turn2.activeItemId,
+    }),
+  });
+  assert.equal(turn3Res.status, 200);
+  const turn3 = await turn3Res.json();
+  assert.equal(turn3.actionType, 'MEDICINE_OVERVIEW');
+  assert.equal(turn3.matchedItem?.brand_name, 'Tab Ibuprofen');
+  assert.notEqual(turn3.spokenText, turn1.spokenText);
+
+  const turn4Res = await fetch(`${baseUrl}/api/voice/query`, {
+    method: 'POST',
+    headers: jsonHeaders,
+    body: JSON.stringify({
+      prescriptionId: janyaRx.id,
+      transcript: 'I took it',
+      language: 'en-IN',
+      activeItemId: turn3.activeItemId,
+    }),
+  });
+  assert.equal(turn4Res.status, 200);
+  const turn4 = await turn4Res.json();
+  assert.equal(turn4.actionType, 'DOSE_LOGGED');
+  assert.equal(turn4.matchedItem?.brand_name, 'Tab Ibuprofen');
+
+  const turn5Res = await fetch(`${baseUrl}/api/voice/query`, {
+    method: 'POST',
+    headers: jsonHeaders,
+    body: JSON.stringify({
+      prescriptionId: janyaRx.id,
+      transcript: 'Can I take it again?',
+      language: 'en-IN',
+      activeItemId: turn4.activeItemId,
+    }),
+  });
+  assert.equal(turn5Res.status, 200);
+  const turn5 = await turn5Res.json();
+  assert.equal(turn5.actionType, 'BLOCK_DOUBLE_DOSE');
+  assert.equal(turn5.matchedItem?.brand_name, 'Tab Ibuprofen');
+
+  await fetch(`${baseUrl}/api/doses/reset`, {
+    method: 'POST',
+    headers: jsonHeaders,
+    body: JSON.stringify({ prescriptionId: janyaRx.id }),
+  });
+  console.log('PASS 9: Multi-turn color switching & contextual conversation (5 turns)');
+
+  console.log('\nALL 9 ROUND-2 INTEGRATION TESTS PASSED!');
 } finally {
   const db = getDb();
   for (const rxId of createdPrescriptionIds) {

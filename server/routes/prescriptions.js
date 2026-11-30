@@ -9,12 +9,11 @@ import {
 } from '../db/queries.js';
 import { evaluatePrescriptionBatch } from '../engine/safetyEngine.js';
 import { verifyBlisterStrip } from '../engine/stripMatcher.js';
-import { requireDawaVaniKey } from '../middleware/apiKeyAuth.js';
 import {
   extractBlisterStripFromImage,
   extractPrescriptionFromImage,
 } from '../services/geminiService.js';
-import { synthesizeSpeech } from '../services/sarvamService.js';
+import { synthesizeSpeech } from '../services/edgeTtsService.js';
 import { formatSpokenText } from '../utils/spokenTemplates.js';
 
 const router = Router();
@@ -59,7 +58,6 @@ router.get('/:id', (req, res, next) => {
 
 router.post(
   '/scan',
-  requireDawaVaniKey,
   upload.single('image'),
   async (req, res, next) => {
     try {
@@ -91,7 +89,7 @@ router.post(
           summaryText: spokenText,
           audioBase64: tts.audioBase64,
           audioMimeType: tts.audioMimeType,
-          ttsFallback: tts.audioBase64 ? 'sarvam' : 'browser',
+          ttsFallback: tts.audioBase64 ? 'edge-tts' : 'browser',
         });
       }
 
@@ -118,9 +116,16 @@ router.post(
           language
         );
         if (!extracted.ok) {
-          return res.status(extracted.keyMissing ? 400 : 422).json({
+          if (extracted.keyMissing) {
+            return res.status(200).json({
+              ok: false,
+              keyMissing: true,
+              message:
+                'GEMINI_API_KEY not set — using pre-loaded sample prescriptions in Demo Mode.',
+            });
+          }
+          return res.status(422).json({
             ok: false,
-            keyMissing: Boolean(extracted.keyMissing),
             error: extracted.error || 'Could not read prescription image.',
           });
         }
@@ -187,7 +192,7 @@ router.post(
         summaryText: spokenText,
         audioBase64: tts.audioBase64,
         audioMimeType: tts.audioMimeType,
-        ttsFallback: tts.audioBase64 ? 'sarvam' : 'browser',
+        ttsFallback: tts.audioBase64 ? 'edge-tts' : 'browser',
         extractionSource,
         model: geminiModel,
         dpdpImageAttached: Boolean(req.file),
@@ -200,7 +205,6 @@ router.post(
 
 router.post(
   '/verify-strip',
-  requireDawaVaniKey,
   upload.single('image'),
   async (req, res, next) => {
     try {
@@ -276,7 +280,7 @@ router.post(
         spokenText,
         audioBase64: tts.audioBase64,
         audioMimeType: tts.audioMimeType,
-        ttsFallback: tts.audioBase64 ? 'sarvam' : 'browser',
+        ttsFallback: tts.audioBase64 ? 'edge-tts' : 'browser',
       });
     } catch (error) {
       next(error);

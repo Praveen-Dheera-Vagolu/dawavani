@@ -363,7 +363,7 @@ export default function VoiceMicPanel({
                 {language}
               </span>
               <span className="text-xs font-semibold bg-sky-600 text-white px-2.5 py-0.5 rounded-full">
-                {isLiveStt ? 'Sarvam Live' : 'Browser Voice'}
+                {isLiveStt ? 'Live Audio' : 'Web Speech (2.5s)'}
               </span>
             </div>
           </div>
@@ -509,8 +509,8 @@ export default function VoiceMicPanel({
                     <span className="text-xs font-semibold bg-sky-50 border border-sky-200 text-sky-700 px-2.5 py-0.5 rounded-full">
                       {servedFromCache
                         ? 'Cached (<200ms)'
-                        : response.ttsFallback === 'sarvam'
-                          ? 'Sarvam Bulbul V4'
+                        : response.ttsFallback === 'edge-tts'
+                          ? 'Edge Neural Voice'
                           : 'Browser Voice'}
                     </span>
                   </div>

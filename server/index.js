@@ -12,6 +12,7 @@ import keysRouter from './routes/keys.js';
 import prescriptionsRouter from './routes/prescriptions.js';
 import voiceRouter from './routes/voice.js';
 import dosesRouter from './routes/doses.js';
+import ttsRouter from './routes/tts.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -29,6 +30,7 @@ app.use('/api/keys', keysRouter);
 app.use('/api/prescriptions', prescriptionsRouter);
 app.use('/api/voice', voiceRouter);
 app.use('/api/doses', dosesRouter);
+app.use('/api/tts', ttsRouter);
 
 const publicDir = path.resolve(__dirname, 'public');
 const indexHtmlPath = path.join(publicDir, 'index.html');

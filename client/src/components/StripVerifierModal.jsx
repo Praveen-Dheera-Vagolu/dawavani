@@ -11,7 +11,6 @@ import {
   X,
 } from 'lucide-react';
 import {
-  ensureDawaVaniKey,
   verifyStripFixture,
   verifyStripImage,
   verifyStripText,
@@ -273,27 +272,8 @@ export default function StripVerifierModal({
           )}
 
           {errorMsg && (
-            <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-xs font-semibold text-amber-950 space-y-2">
+            <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-xs font-semibold text-amber-950">
               <p>{errorMsg}</p>
-              {errorMsg.toLowerCase().includes('api key') && (
-                <button
-                  type="button"
-                  onClick={async () => {
-                    setErrorMsg('');
-                    setLoading(true);
-                    try {
-                      await ensureDawaVaniKey({ forceRefresh: true });
-                    } catch (err) {
-                      setErrorMsg(err.message || 'Could not generate API key.');
-                    } finally {
-                      setLoading(false);
-                    }
-                  }}
-                  className="rounded-xl bg-sky-600 hover:bg-sky-700 text-white px-3 py-1.5 font-bold cursor-pointer"
-                >
-                  Generate DawaVani Key Now
-                </button>
-              )}
             </div>
           )}
 
@@ -313,7 +293,7 @@ export default function StripVerifierModal({
               className="w-full min-h-14 rounded-2xl border-2 border-dashed border-sky-400 bg-sky-50/70 hover:bg-sky-100 px-4 py-3 flex items-center justify-center gap-2.5 cursor-pointer transition text-sky-950 font-bold text-sm"
             >
               <Camera className="w-5 h-5 text-sky-600 shrink-0" />
-              <span>{labels.stripUploadBtn || 'Scan Blister Strip Photo (Gemini AI)'}</span>
+              <span>{labels.stripUploadBtn || 'Scan Blister Strip Photo'}</span>
             </label>
           </div>
 

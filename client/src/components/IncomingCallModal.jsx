@@ -14,6 +14,7 @@ import { stopCurrentAudio } from '../utils/audioPlayer.js';
 import {
   buildMealCallGreeting,
   getLabels,
+  getLangKey,
   MEAL_WINDOWS,
 } from '../utils/i18n.js';
 import {
@@ -60,7 +61,7 @@ export default function IncomingCallModal({
   onPrescriptionUpdated,
 }) {
   const labels = getLabels(language);
-  const isTelugu = String(language).startsWith('te');
+  const langKey = getLangKey(language);
 
   const [listeningConfirm, setListeningConfirm] = useState(false);
   const [logging, setLogging] = useState(false);
@@ -289,7 +290,11 @@ export default function IncomingCallModal({
               )}
             </div>
             <div className="text-xs font-medium text-slate-600">
-              {isTelugu ? mealMeta.label_te : mealMeta.label_hi} • {mealMeta.label_en}
+              {langKey === 'te'
+                ? `${mealMeta.label_te} • ${mealMeta.label_en}`
+                : langKey === 'en'
+                  ? mealMeta.label_en
+                  : `${mealMeta.label_hi} • ${mealMeta.label_en}`}
             </div>
           </div>
         )}

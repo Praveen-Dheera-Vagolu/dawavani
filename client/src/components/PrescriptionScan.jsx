@@ -265,7 +265,7 @@ export default function PrescriptionScan({
 
       setUploadError(result?.message || result?.error || 'Could not extract medicines from photo.');
     } catch (err) {
-      setUploadError(err.message || 'Gemini prescription scan failed.');
+      setUploadError(err.message || 'Prescription scan failed.');
     } finally {
       setScanning(false);
     }
@@ -416,7 +416,7 @@ export default function PrescriptionScan({
           >
             <Camera className="w-5 h-5 text-sky-600" />
             <span className="text-xs font-bold text-slate-900 leading-snug">
-              {labels.uploadBtn || 'Scan Rx Photo (Gemini AI)'}
+              {labels.uploadBtn || 'Scan Rx Photo'}
             </span>
           </label>
         </div>
@@ -451,7 +451,7 @@ export default function PrescriptionScan({
               )}
               <span>
                 {hasPreviewImage
-                  ? 'Gemini AI Prescription Reader'
+                  ? 'Smart Prescription Reader'
                   : 'Manual Prescription Builder'}
               </span>
             </div>
@@ -503,12 +503,10 @@ export default function PrescriptionScan({
                   <div className="text-base font-bold leading-snug">
                     {scanning
                       ? 'Reading Doctor Prescription...'
-                      : labels.confirmScanBtn || 'Read Prescription with Gemini AI'}
+                      : labels.confirmScanBtn || 'Read Prescription Photo'}
                   </div>
                   <div className="text-xs font-medium text-sky-100">
-                    {hasGeminiKey
-                      ? 'Dynamically extracts medicines from this photo (no hardcoded drugs)'
-                      : 'Requires GEMINI_API_KEY in server environment (or enter manually below)'}
+                    {labels.confirmScanSub}
                   </div>
                 </div>
               </button>
@@ -663,7 +661,7 @@ export default function PrescriptionScan({
                     Save & Evaluate Manually
                   </div>
                   <div className="text-xs font-medium text-sky-100">
-                    Runs 4 Clinical Safety Gates with DawaVani Key
+                    Runs 4 Clinical Safety Gates locally
                   </div>
                 </div>
               </button>

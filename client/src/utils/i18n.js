@@ -28,10 +28,10 @@ export const UI_LABELS = {
   'hi-IN': {
     appTitle: 'दवावाणी',
     appSubtitle: 'DawaVani • Senior Medication Safety Kiosk',
-    demoModeTitle: 'लोकल मोड सक्रिय • दवावाणी API कुंजी जुड़ी है',
-    demoModeSub: '100% Local Safety Engine • Protected by DawaVani API Key',
-    liveModeTitle: 'दवावाणी API कुंजी सक्रिय',
-    liveModeSub: '100% Local Safety Engine • Protected by DawaVani API Key',
+    demoModeTitle: 'दवावाणी सुरक्षा मोड सक्रिय',
+    demoModeSub: '100% Local Clinical Safety & Voice Companion',
+    liveModeTitle: 'दवावाणी AI व आवाज़ सहायक सक्रिय',
+    liveModeSub: '100% Local Clinical Safety & Voice Companion',
     dpdpBarText: 'आपका पर्चा और जानकारी केवल आपके फोन पर सुरक्षित रहती है। नाम व पहचान छिपाई जाती है।',
     dpdpBarSub: 'DPDP Privacy: Data stays local on-device with patient headers masked.',
     dpdpListenAgree: 'सुनें और सहमत हों',
@@ -118,10 +118,10 @@ export const UI_LABELS = {
   'te-IN': {
     appTitle: 'దవావాణి',
     appSubtitle: 'DawaVani • Senior Medication Safety Kiosk',
-    demoModeTitle: 'లోకల్ మోడ్ యాక్టివ్ • దవావాణి API కీ సిద్ధంగా ఉంది',
-    demoModeSub: '100% Local Safety Engine • Protected by DawaVani API Key',
-    liveModeTitle: 'దవావాణి API కీ యాక్టివ్',
-    liveModeSub: '100% Local Safety Engine • Protected by DawaVani API Key',
+    demoModeTitle: 'దవావాణి సురక్షా మోడ్ సిద్ధంగా ఉంది',
+    demoModeSub: '100% Local Clinical Safety & Voice Companion',
+    liveModeTitle: 'దవావాణి AI & వాయిస్ అసిస్టెంట్ యాక్టివ్',
+    liveModeSub: '100% Local Clinical Safety & Voice Companion',
     dpdpBarText: 'మీ చీటీ వివరాలు మీ ఫోన్‌లోనే సురక్షితంగా ఉంటాయి. పేరు మరియు వ్యక్తిగత వివరాలు దాచబడతాయి.',
     dpdpBarSub: 'DPDP Privacy: Data stays local on-device with patient headers masked.',
     dpdpListenAgree: 'విని అంగీకరించండి',
@@ -204,6 +204,93 @@ export const UI_LABELS = {
     callTapTakenSub: 'Mark Taken',
     callDismiss: 'కాల్ కట్ చేయండి',
     callDismissSub: 'Dismiss',
+  },
+  'en-IN': {
+    appTitle: 'DawaVani',
+    appSubtitle: 'Senior Medication Safety Kiosk',
+    demoModeTitle: 'Demo Mode • Edge Neural Voice Ready',
+    demoModeSub: 'Single-Session Local SQLite • Zero Keys Required',
+    liveModeTitle: 'Live OCR • Edge Neural Voice Ready',
+    liveModeSub: 'Single-Session Local SQLite • Safety Guardrails Active',
+    dpdpBarText: 'Your prescription stays private on this device. Patient headers are masked before any scan.',
+    dpdpBarSub: 'DPDP Privacy Shield: Patient name masked locally.',
+    dpdpListenAgree: 'Listen & Agree',
+    dpdpListenAgreeSub: 'Speak Consent',
+    dpdpOk: 'Okay',
+    samplesHeading: 'Sample Prescriptions',
+    samplesSub: 'Pre-Loaded Clinical Prescriptions (Zero-Key Ready)',
+    uploadBtn: 'Scan / Snap Prescription',
+    uploadBtnSub: 'Upload Slip Photo',
+    privacyMaskToggle: 'Privacy Shield: Mask Patient Header (DPDP)',
+    privacyMaskSub: 'Covers patient name & phone before processing',
+    confirmScanBtn: 'Scan Protected Prescription',
+    confirmScanSub: 'Reads medicines or falls back to Demo Mode',
+    caregiverConfirmTitle: 'Caregiver Review Required',
+    caregiverConfirmDesc: 'Please verify all medicines and meal timings below before logging doses.',
+    caregiverConfirmSub: 'Confirm extracted schedule to enable Mark as Taken.',
+    caregiverConfirmBtn: 'Confirm Schedule & Activate',
+    caregiverConfirmBtnSub: 'Enable Dose Logging',
+    markTaken: 'Mark as Taken',
+    markTakenSub: 'Log Today IST Dose',
+    takenTodayAt: 'Taken Today at',
+    takenTodaySub: 'Taken Today at',
+    logAgainTest: 'Log Again (Test Double-Dose Stop)',
+    logAgainTestSub: 'Tap to verify SQLite Double-Dose Alert',
+    callClinic: 'Call Clinic',
+    callClinicSub: 'Call Clinic',
+    listen: 'Listen',
+    listenSub: 'Neural Voice',
+    speakingStop: 'Speaking… Stop',
+    speakingStopSub: 'Stop',
+    auditBtn: 'Audit',
+    auditTitle: 'Caregiver Safety Audit Log',
+    auditSub: 'Safety Guardrails & Dose Events',
+    resetBtn: "Reset Today's Doses",
+    resetBtnSub: 'Clear today IST dose logs for demo retake',
+    doubleDoseHeader: 'STOP — DOUBLE DOSE BLOCKED',
+    doubleDoseHeaderEn: 'Already logged for this meal window today',
+    needsVerificationTitle: 'Safety Block — Call Clinic Before Taking',
+    needsVerificationSub: 'Automated dosing blocked due to low clarity or high-risk medication.',
+    lasaTitle: 'Look-Alike Name Warning (LASA)',
+    lasaSub: 'Verify blister foil strip salt name carefully before taking.',
+    pendingDoses: 'pending today',
+    pendingDosesSub: 'pending today',
+    dockVerifyStrip: 'Verify Strip',
+    dockVerifyStripSub: 'Salt Check',
+    dockSpeak: 'Tap to Speak',
+    dockSpeakSub: 'Ask in Hindi / Telugu / English',
+    dockMealCall: 'Meal Call',
+    dockMealCallSub: 'Reminder Demo',
+    voiceTitle: 'DawaVani Voice Assistant',
+    voiceSub: 'Ask in Hindi, Telugu, Hinglish, or Indian English',
+    voiceTapMic: 'Tap Mic & Ask Naturally',
+    voiceTapMicSub: '2.5s pause tolerance for elderly speakers',
+    voiceListening: 'Listening… take your time (2.5s pause tolerance)',
+    voiceListeningSub: 'Speak slowly and naturally',
+    voiceDoneSpeaking: 'Done Speaking',
+    voiceDoneSpeakingSub: 'Submit Query',
+    voiceChecking: 'Checking your prescription…',
+    voiceCheckingSub: 'Running deterministic safety gates',
+    voiceBackchannel: 'One moment, checking your prescription...',
+    voiceChipsTitle: 'Quick-Test Voice Chips (No Mic Needed)',
+    voiceInputPlaceholder: 'Or type your question here…',
+    voiceCaregiverLockNote: 'Caregiver confirmation pending: confirm schedule below before logging.',
+    stripTitle: 'Blister Strip Verifier',
+    stripSub: 'Verify Tablet Foil Salt',
+    stripFixturesTitle: 'Quick-Test Strip Presets',
+    stripUploadBtn: 'Upload Blister Strip Photo',
+    stripUploadSub: 'Scan Strip Photo',
+    stripMatchTitle: 'STRIP VERIFIED — MATCHES RX',
+    stripMismatchTitle: 'ALERT — WRONG MEDICINE STRIP!',
+    callBannerTitle: 'DawaVani Meal Reminder Call',
+    callBannerSub: 'Proactive Meal-Time Check-In',
+    callSpeakConfirm: "Say 'Yes' or 'Haan' to confirm",
+    callSpeakConfirmSub: 'Voice Confirmation',
+    callListeningConfirm: "Listening… say 'Yes'",
+    callTapTaken: 'Yes, Mark Taken',
+    callTapTakenSub: 'Log Dose Now',
+    callDismiss: 'Dismiss',
+    callDismissSub: 'Close',
   },
 };
 
@@ -316,62 +403,82 @@ export const TIMING_SOURCE_LABELS = {
   },
 };
 
+export function getLangKey(language = 'hi-IN') {
+  const lower = String(language || 'hi-IN').toLowerCase();
+  if (lower.startsWith('te')) return 'te';
+  if (lower.startsWith('en')) return 'en';
+  return 'hi';
+}
+
 export function getLabels(language) {
   return UI_LABELS[language] || UI_LABELS['hi-IN'];
 }
 
 /**
- * Returns 5 prescription-aware Quick-Test Voice Chips tailored to the active prescription.
+ * Returns 4 prescription-aware Quick-Test Voice Chips tailored to the active prescription.
  */
 export function getQuickVoiceChips(activePrescription, language = 'hi-IN') {
-  const isTe = String(language).startsWith('te');
+  const langKey = getLangKey(language);
   const sampleKey = activePrescription?.sample_key;
 
   if (sampleKey === 'sample_janya_opd') {
     return [
       {
         id: 'janya-food',
-        label: isTe
-          ? 'ఈ పసుపు మాత్ర ఖాళీ కడుపుతో వేసుకోవాలా?'
-          : 'यह पीली गोली खाली पेट लेनी है या खाना खाके?',
-        englishHint: 'Food / Empty Stomach -> Tab Pan-D',
-        transcript: isTe
-          ? 'ఈ పసుపు మాత్ర ఖాళీ కడుపుతో వేసుకోవాలా?'
-          : 'यह पीली गोली खाली पेट लेनी है या खाना खाके?',
+        label:
+          langKey === 'te'
+            ? 'ఈ పసుపు మాత్ర ఖాళీ కడుపుతో వేసుకోవాలా?'
+            : langKey === 'en'
+              ? 'Should I take this yellow capsule on an empty stomach?'
+              : 'यह पीली गोली खाली पेट लेनी है या खाना खाके?',
+        englishHint: 'Missing-Timing Rule -> Tab Pan-D (Before Nashta)',
+        transcript:
+          langKey === 'te'
+            ? 'ఈ పసుపు మాత్ర ఖాళీ కడుపుతో వేసుకోవాలా?'
+            : langKey === 'en'
+              ? 'Should I take Pan-D on an empty stomach?'
+              : 'यह पीली गोली खाली पेट लेनी है या खाना खाके?',
       },
       {
         id: 'janya-log',
-        label: isTe
-          ? 'మధ్యాహ్నం జ్వరం మాత్ర వేసుకున్నాను'
-          : 'मैंने दोपहर की बुखार वाली गोली ले ली',
-        englishHint: 'Log Dose -> Tab Ibuprofen',
-        transcript: isTe
-          ? 'మధ్యాహ్నం జ్వరం మాత్ర వేసుకున్నాను'
-          : 'मैंने दोपहर की बुखार वाली गोली ले ली',
+        label:
+          langKey === 'te'
+            ? 'మధ్యాహ్నం జ్వరం మాత్ర వేసుకున్నాను'
+            : langKey === 'en'
+              ? 'I took my afternoon fever tablet'
+              : 'मैंने दोपहर की बुखार वाली गोली ले ली',
+        englishHint: 'Voice Log Dose -> Tab Ibuprofen',
+        transcript:
+          langKey === 'te'
+            ? 'మధ్యాహ్నం జ్వరం మాత్ర వేసుకున్నాను'
+            : langKey === 'en'
+              ? 'I have taken my fever tablet'
+              : 'मैंने दोपहर की बुखार वाली गोली ले ली',
       },
       {
         id: 'janya-double',
-        label: isTe
-          ? 'జ్వరం మాత్ర మళ్ళీ వేసుకోవాలా?'
-          : 'बुखार वाली गोली दोबारा ले लूँ?',
+        label:
+          langKey === 'te'
+            ? 'జ్వరం మాత్ర మళ్ళీ వేసుకోవాలా?'
+            : langKey === 'en'
+              ? 'Can I take the fever tablet again?'
+              : 'बुखार वाली गोली दोबारा ले लूँ?',
         englishHint: 'Double-Dose Check -> Tab Ibuprofen',
-        transcript: isTe
-          ? 'జ్వరం మాత్ర మళ్ళీ వేసుకోవాలా?'
-          : 'बुखार वाली गोली दोबारा ले लूँ?',
-      },
-      {
-        id: 'janya-side-effect',
-        label: isTe
-          ? 'మాత్ర వేసుకున్న తర్వాత కడుపు మంట మరియు తల తిరుగుతోంది'
-          : 'गोली खाने के बाद पेट में जलन और चक्कर आ रहे हैं',
-        englishHint: 'Side-Effect Escalation -> Call Clinic',
-        transcript: isTe
-          ? 'మాత్ర వేసుకున్న తర్వాత కడుపు మంట మరియు తల తిరుగుతోంది'
-          : 'गोली खाने के बाद पेट में जलन और चक्कर आ रहे हैं',
+        transcript:
+          langKey === 'te'
+            ? 'జ్వరం మాత్ర మళ్ళీ వేసుకోవాలా?'
+            : langKey === 'en'
+              ? 'Can I take Ibuprofen again?'
+              : 'बुखार वाली गोली दोबारा ले लूँ?',
       },
       {
         id: 'janya-noise',
-        label: isTe ? 'శబ్దం / స్పష్టంగా లేని పరీక్ష' : 'शोर वाला कमरा (दोबारा सुनें)',
+        label:
+          langKey === 'te'
+            ? 'శబ్దం / స్పష్టంగా లేని పరీక్ష'
+            : langKey === 'en'
+              ? 'Test Noisy Room Retry'
+              : 'शोर वाला कमरा (दोबारा सुनें)',
         englishHint: 'Simulate Noisy Room Retry',
         transcript: '',
       },
@@ -382,182 +489,169 @@ export function getQuickVoiceChips(activePrescription, language = 'hi-IN') {
     return [
       {
         id: 'apollo-timing',
-        label: isTe
-          ? 'ఉదయం షుగర్ తెల్ల మాత్ర ఎప్పుడు వేసుకోవాలి?'
-          : 'सुबह की शुगर की सफेद गोली कब लेनी है?',
+        label:
+          langKey === 'te'
+            ? 'ఉదయం షుగర్ తెల్ల మాత్ర ఎప్పుడు వేసుకోవాలి?'
+            : langKey === 'en'
+              ? 'When should I take my morning sugar tablet?'
+              : 'सुबह की शुगर की सफेद गोली कब लेनी है?',
         englishHint: 'Morning Timing -> Tab Glycomet',
-        transcript: isTe
-          ? 'ఉదయం షుగర్ తెల్ల మాత్ర ఎప్పుడు వేసుకోవాలి?'
-          : 'सुबह की शुगर की सफेद गोली कब लेनी है?',
+        transcript:
+          langKey === 'te'
+            ? 'ఉదయం షుగర్ తెల్ల మాత్ర ఎప్పుడు వేసుకోవాలి?'
+            : langKey === 'en'
+              ? 'When should I take Glycomet?'
+              : 'सुबह की शुगर की सफेद गोली कब लेनी है?',
       },
       {
         id: 'apollo-log',
-        label: isTe
-          ? 'పొద్దున షుగర్ మాత్ర వేసుకున్నాను'
-          : 'मैंने सुबह की शुगर की गोली ले ली',
+        label:
+          langKey === 'te'
+            ? 'పొద్దున షుగర్ మాత్ర వేసుకున్నాను'
+            : langKey === 'en'
+              ? 'I took my morning sugar tablet'
+              : 'मैंने सुबह की शुगर की गोली ले ली',
         englishHint: 'Log Dose -> Tab Glycomet',
-        transcript: isTe
-          ? 'పొద్దున షుగర్ మాత్ర వేసుకున్నాను'
-          : 'मैंने सुबह की शुगर की गोली ले ली',
+        transcript:
+          langKey === 'te'
+            ? 'పొద్దున షుగర్ మాత్ర వేసుకున్నాను'
+            : langKey === 'en'
+              ? 'I took Glycomet today'
+              : 'मैंने सुबह की शुगर की गोली ले ली',
       },
       {
         id: 'apollo-double',
-        label: isTe
-          ? 'పొద్దున షుగర్ మాత్ర మళ్ళీ వేసుకోవాలా?'
-          : 'सुबह की शुगर गोली दोबारा ले लूँ?',
-        englishHint: 'Double-Dose Check -> Tab Glycomet',
-        transcript: isTe
-          ? 'పొద్దున షుగర్ మాత్ర మళ్ళీ వేసుకోవాలా?'
-          : 'सुबह की शुगर गोली दोबारा ले लूँ?',
+        label:
+          langKey === 'te'
+            ? 'పొద్దున షుగర్ మాత్ర మళ్ళీ వేసుకోవాలా?'
+            : langKey === 'en'
+              ? 'Did I already take my sugar tablet? Can I take it again?'
+              : 'सुबह की शुगर गोली दोबारा ले लूँ?',
+        englishHint: 'Double-Dose STOP Alert -> Tab Glycomet',
+        transcript:
+          langKey === 'te'
+            ? 'పొద్దున షుగర్ మాత్ర మళ్ళీ వేసుకోవాలా?'
+            : langKey === 'en'
+              ? 'Can I take Glycomet again?'
+              : 'सुबह की शुगर गोली दोबारा ले लूँ?',
       },
       {
-        id: 'apollo-side-effect',
-        label: isTe
-          ? 'మాత్ర వేసుకున్న తర్వాత కళ్ళు తిరగడం మరియు మంటగా ఉంది'
-          : 'गोली खाने के बाद चक्कर आ रहे हैं',
-        englishHint: 'Side-Effect Escalation -> Call Clinic',
-        transcript: isTe
-          ? 'మాత్ర వేసుకున్న తర్వాత కళ్ళు తిరగడం మరియు మంటగా ఉంది'
-          : 'गोली खाने के बाद चक्कर आ रहे हैं',
-      },
-      {
-        id: 'apollo-noise',
-        label: isTe ? 'శబ్దం / స్పష్టంగా లేని పరీక్ష' : 'शोर वाला कमरा (दोबारा सुनें)',
-        englishHint: 'Simulate Noisy Room Retry',
-        transcript: '',
-      },
-    ];
-  }
-
-  if (sampleKey === 'sample_city_highrisk') {
-    return [
-      {
-        id: 'city-timing',
-        label: isTe
-          ? 'ఈ వాపు మాత్ర ఎప్పుడు వేసుకోవాలి?'
-          : 'यह सूजन वाली गोली कब लेनी है?',
-        englishHint: 'Ask Timing -> Triggers Refusal + Call Clinic',
-        transcript: isTe
-          ? 'ఈ వాపు మాత్ర ఎప్పుడు వేసుకోవాలి?'
-          : 'यह सूजन वाली गोली कब लेनी है?',
-      },
-      {
-        id: 'city-food',
-        label: isTe
-          ? 'ఈ మాత్ర ఖాళీ కడుపుతో వేసుకోవాలా?'
-          : 'यह गोली खाली पेट लेनी है?',
-        englishHint: 'Ask Food -> Still Triggers Refusal',
-        transcript: isTe
-          ? 'ఈ మాత్ర ఖాళీ కడుపుతో వేసుకోవాలా?'
-          : 'यह गोली खाली पेट लेनी है?',
-      },
-      {
-        id: 'city-log',
-        label: isTe
-          ? 'నేను ఈ మాత్ర వేసుకున్నాను'
-          : 'मैंने यह गोली ले ली',
-        englishHint: 'Log Dose Attempt -> Blocked (Call Clinic)',
-        transcript: isTe
-          ? 'నేను ఈ మాత్ర వేసుకున్నాను'
-          : 'मैंने यह गोली ले ली',
-      },
-      {
-        id: 'city-side-effect',
-        label: isTe ? 'కడుపు మంటగా ఉంది' : 'पेट में जलन हो रही है',
-        englishHint: 'Side-Effect Escalation -> Call Clinic',
-        transcript: isTe ? 'కడుపు మంటగా ఉంది' : 'पेट में जलन हो रही है',
-      },
-      {
-        id: 'city-noise',
-        label: isTe ? 'శబ్దం / స్పష్టంగా లేని పరీక్ష' : 'शोर वाला कमरा (दोबारा सुनें)',
-        englishHint: 'Simulate Noisy Room Retry',
-        transcript: '',
+        id: 'apollo-pred',
+        label:
+          langKey === 'te'
+            ? 'ఈ వాపు మాత్ర (Prednisolone) ఎప్పుడు వేసుకోవాలి?'
+            : langKey === 'en'
+              ? 'When should I take Prednisolone?'
+              : 'यह सूजन वाली गोली (Prednisolone) कब लेनी है?',
+        englishHint: 'Low Clarity Block -> Call Clinic (+91-40-23456789)',
+        transcript:
+          langKey === 'te'
+            ? 'ఈ వాపు మాత్ర (Prednisolone) ఎప్పుడు వేసుకోవాలి?'
+            : langKey === 'en'
+              ? 'When should I take Prednisolone?'
+              : 'यह सूजन वाली गोली (Prednisolone) कब लेनी है?',
       },
     ];
   }
 
   const firstBrand =
     activePrescription?.regimen_items?.[0]?.brand_name ||
-    (isTe ? 'ఈ మాత్ర' : 'यह गोली');
+    (langKey === 'te' ? 'ఈ మాత్ర' : langKey === 'en' ? 'this tablet' : 'यह गोली');
 
   return [
     {
-      id: 'ai-overview',
-      label: isTe
-        ? 'నా చీటీలోని అన్ని మందులు చెప్పండి'
-        : 'मेरे पर्चे की सभी दवाइयाँ और समय बताइए',
-      englishHint: 'AI Assistant -> Dynamic Rx Summary',
-      transcript: isTe
-        ? 'నా చీటీలో ఏ ఏ మందులు ఉన్నాయి, ఏది ఎప్పుడు వేసుకోవాలి?'
-        : 'मेरे पर्चे में कौन-कौन सी दवाइयाँ हैं और किस समय लेनी हैं?',
-    },
-    {
       id: 'custom-timing',
-      label: isTe
-        ? `${firstBrand} ఎప్పుడు వేసుకోవాలి?`
-        : `${firstBrand} कब लेनी है?`,
+      label:
+        langKey === 'te'
+          ? `${firstBrand} ఎప్పుడు వేసుకోవాలి?`
+          : langKey === 'en'
+            ? `When should I take ${firstBrand}?`
+            : `${firstBrand} कब लेनी है?`,
       englishHint: `Ask Timing -> ${firstBrand}`,
-      transcript: isTe
-        ? `${firstBrand} ఎప్పుడు వేసుకోవాలి?`
-        : `${firstBrand} कब लेनी है?`,
+      transcript:
+        langKey === 'te'
+          ? `${firstBrand} ఎప్పుడు వేసుకోవాలి?`
+          : langKey === 'en'
+            ? `When should I take ${firstBrand}?`
+            : `${firstBrand} कब लेनी है?`,
     },
     {
       id: 'custom-food',
-      label: isTe
-        ? `${firstBrand} ఖాళీ కడుపుతో వేసుకోవాలా?`
-        : `${firstBrand} खाली पेट लेनी है?`,
+      label:
+        langKey === 'te'
+          ? `${firstBrand} ఖాళీ కడుపుతో వేసుకోవాలా?`
+          : langKey === 'en'
+            ? `Should I take ${firstBrand} before food?`
+            : `${firstBrand} खाली पेट लेनी है?`,
       englishHint: `Ask Food -> ${firstBrand}`,
-      transcript: isTe
-        ? `${firstBrand} ఖాళీ కడుపుతో వేసుకోవాలా?`
-        : `${firstBrand} खाली पेट लेनी है?`,
+      transcript:
+        langKey === 'te'
+          ? `${firstBrand} ఖాళీ కడుపుతో వేసుకోవాలా?`
+          : langKey === 'en'
+            ? `Should I take ${firstBrand} before food?`
+            : `${firstBrand} खाली पेट लेनी है?`,
     },
     {
       id: 'custom-log',
-      label: isTe
-        ? `నేను ${firstBrand} వేసుకున్నాను`
-        : `मैंने ${firstBrand} ले ली`,
+      label:
+        langKey === 'te'
+          ? `నేను ${firstBrand} వేసుకున్నాను`
+          : langKey === 'en'
+            ? `I took ${firstBrand}`
+            : `मैंने ${firstBrand} ले ली`,
       englishHint: `Log Dose -> ${firstBrand}`,
-      transcript: isTe
-        ? `నేను ${firstBrand} వేసుకున్నాను`
-        : `मैंने ${firstBrand} ले ली`,
+      transcript:
+        langKey === 'te'
+          ? `నేను ${firstBrand} వేసుకున్నాను`
+          : langKey === 'en'
+            ? `I took ${firstBrand}`
+            : `मैंने ${firstBrand} ले ली`,
     },
     {
       id: 'custom-double',
-      label: isTe
-        ? `${firstBrand} మళ్ళీ వేసుకోవాలా?`
-        : `${firstBrand} दोबारा ले लूँ?`,
+      label:
+        langKey === 'te'
+          ? `${firstBrand} మళ్ళీ వేసుకోవాలా?`
+          : langKey === 'en'
+            ? `Can I take ${firstBrand} again?`
+            : `${firstBrand} दोबारा ले लूँ?`,
       englishHint: `Double-Dose Check -> ${firstBrand}`,
-      transcript: isTe
-        ? `${firstBrand} మళ్ళీ వేసుకోవాలా?`
-        : `${firstBrand} दोबारा ले लूँ?`,
-    },
-    {
-      id: 'custom-noise',
-      label: isTe ? 'శబ్దం / స్పష్టంగా లేని పరీక్ష' : 'शोर वाला कमरा (दोबारा सुनें)',
-      englishHint: 'Simulate Noisy Room Retry',
-      transcript: '',
+      transcript:
+        langKey === 'te'
+          ? `${firstBrand} మళ్ళీ వేసుకోవాలా?`
+          : langKey === 'en'
+            ? `Can I take ${firstBrand} again?`
+            : `${firstBrand} दोबारा ले लूँ?`,
     },
   ];
 }
 
 /**
- * Builds native Devanagari (hi-IN) or native Telugu (te-IN) speech text
- * for a MedicineCard so Listen never sends Romanized text to speechSynthesis.
+ * Builds native Hindi (hi-IN), Telugu (te-IN), or Indian English (en-IN) speech text
+ * for a MedicineCard.
  */
 export function buildNativeCardSpeech(item, language = 'hi-IN', clinicPhone = '') {
-  const isTe = String(language).startsWith('te');
-  const brand = item?.brand_name || (isTe ? 'మీ మందు' : 'आपकी दवाई');
-  const phone = clinicPhone || (isTe ? 'మీ క్లినిక్' : 'अपने क्लिनिक');
+  const langKey = getLangKey(language);
+  const brand =
+    item?.brand_name ||
+    (langKey === 'te' ? 'మీ మందు' : langKey === 'en' ? 'your medicine' : 'आपकी दवाई');
+  const phone =
+    clinicPhone ||
+    (langKey === 'te' ? 'మీ క్లినిక్' : langKey === 'en' ? 'your clinic' : 'अपने क्लिनिक');
 
   if (item?.status === 'NEEDS_VERIFICATION') {
-    if (isTe) {
+    if (langKey === 'te') {
       return `జాగ్రత్త! ${brand} సరైన మోతాదు చీటీలో స్పష్టంగా లేదు. సొంతంగా వేసుకోకండి. దయచేసి ముందుగా ${phone} కు కాల్ చేసి అడగండి.`;
+    }
+    if (langKey === 'en') {
+      return `Warning! Dosage for ${brand} is unclear on the slip. Do not guess. Please call ${phone} before taking it.`;
     }
     return `सावधान! ${brand} की सही खुराक पर्चे पर साफ नहीं है। अपने मन से न लें। कृपया पहले ${phone} पर फोन करके पूछें।`;
   }
 
   const meal = MEAL_WINDOWS[item?.meal_window] || MEAL_WINDOWS.UNRESOLVED;
-  const mealPhrase = isTe ? meal.label_te : meal.label_hi;
+  const mealPhrase =
+    langKey === 'te' ? meal.label_te : langKey === 'en' ? meal.label_en : meal.label_hi;
 
   let warningTip = '';
   const saltLower = String(item?.salt_name || '').toLowerCase();
@@ -571,60 +665,86 @@ export function buildNativeCardSpeech(item, language = 'hi-IN', clinicPhone = ''
     warningLower.includes('milk') ||
     warningLower.includes('dairy')
   ) {
-    warningTip = isTe
-      ? ' దీనిని పాలు, పసుపు పాలు లేదా టీ తో కలిపి వేసుకోకండి.'
-      : ' इसे दूध, हल्दी दूध या चाय के साथ न लें।';
+    warningTip =
+      langKey === 'te'
+        ? ' దీనిని పాలు, పసుపు పాలు లేదా టీ తో కలిపి వేసుకోకండి.'
+        : langKey === 'en'
+          ? ' Avoid milk, turmeric milk, or tea within 2 hours.'
+          : ' इसे दूध, हल्दी दूध या चाय के साथ न लें।';
   } else if (item?.meal_window === 'BEFORE_NASHTA') {
-    warningTip = isTe
-      ? ' ఖాళీ కడుపుతో మంచి నీళ్ళతో వేసుకుని, అరగంట తర్వాతే టిఫిన్ చేయండి.'
-      : ' खाली पेट सादे पानी से लें और ३० मिनट बाद नाश्ता करें।';
+    warningTip =
+      langKey === 'te'
+        ? ' ఖాళీ కడుపుతో మంచి నీళ్ళతో వేసుకుని, అరగంట తర్వాతే టిఫిన్ చేయండి.'
+        : langKey === 'en'
+          ? ' Take on an empty stomach with water and wait 30 minutes before breakfast.'
+          : ' खाली पेट सादे पानी से लें और ३० मिनट बाद नाश्ता करें।';
   } else if (
     item?.meal_window === 'AFTER_DOPAHAR' ||
     item?.meal_window === 'AFTER_NASHTA' ||
     warningLower.includes('empty stomach')
   ) {
-    warningTip = isTe
-      ? ' ఖాళీ కడుపుతో అస్సలు వేసుకోకండి, ఆహారం తర్వాత మాత్రమే వేసుకోండి.'
-      : ' खाली पेट बिल्कुल न लें, हमेशा कुछ खाने के बाद ही लें।';
+    warningTip =
+      langKey === 'te'
+        ? ' ఖాళీ కడుపుతో అస్సలు వేసుకోకండి, ఆహారం తర్వాత మాత్రమే వేసుకోండి.'
+        : langKey === 'en'
+          ? ' Never take on an empty stomach; always take right after food.'
+          : ' खाली पेट बिल्कुल न लें, हमेशा कुछ खाने के बाद ही लें।';
   }
 
   const lasaTip =
     item?.status === 'LASA_WARNING'
-      ? isTe
+      ? langKey === 'te'
         ? ' వేసుకునే ముందు స్ట్రిప్ మీద మందు పేరు జాగ్రత్తగా చూసుకోండి.'
-        : ' लेने से पहले पत्ते पर दवाई का नाम ध्यान से जांच लें।'
+        : langKey === 'en'
+          ? ' Check the blister foil name carefully before taking.'
+          : ' लेने से पहले पत्ते पर दवाई का नाम ध्यान से जांच लें।'
       : '';
 
-  if (isTe) {
+  if (langKey === 'te') {
     return `${brand} ను ${mealPhrase} నీళ్ళతో వేసుకోవాలి.${warningTip}${lasaTip}`;
+  }
+  if (langKey === 'en') {
+    return `Take ${brand} ${mealPhrase.toLowerCase()} with water.${warningTip}${lasaTip}`;
   }
   return `${brand} को ${mealPhrase} पानी के साथ लेना है।${warningTip}${lasaTip}`;
 }
 
 export function buildConsentSpeech(language = 'hi-IN') {
-  if (String(language).startsWith('te')) {
+  const langKey = getLangKey(language);
+  if (langKey === 'te') {
     return 'మీ మందుల చీటీ మరియు ఆరోగ్య వివరాలు మీ ఫోన్‌లోనే సురక్షితంగా ఉంటాయి. మీరు కొనసాగడానికి అంగీకరిస్తున్నారు.';
+  }
+  if (langKey === 'en') {
+    return 'Your prescription stays private on this device with patient headers masked. Tap okay to continue.';
   }
   return 'आपका पर्चा और जानकारी केवल आपके फोन पर सुरक्षित रहती है। गोपनीयता के लिए मरीज़ का नाम छिपाया जाता है।';
 }
 
 /**
- * Builds native Devanagari / native Telugu greeting for Proactive Meal-Time Call Simulator.
+ * Builds greeting for Proactive Meal-Time Call Simulator in hi-IN / te-IN / en-IN.
  */
 export function buildMealCallGreeting(item, language = 'hi-IN') {
-  const isTe = String(language).startsWith('te');
+  const langKey = getLangKey(language);
 
   if (!item) {
-    return isTe
-      ? 'నమస్కారం అమ్మా! ఈ రోజు మీ అన్ని సురక్షిత మందులు ఇప్పటికే నమోదు చేయబడ్డాయి.'
-      : 'नमस्ते अम्मा! आज की आपकी सभी सुरक्षित दवाइयाँ पहले ही दर्ज हो चुकी हैं।';
+    if (langKey === 'te') {
+      return 'నమస్కారం అమ్మా! ఈ రోజు మీ అన్ని సురక్షిత మందులు ఇప్పటికే నమోదు చేయబడ్డాయి.';
+    }
+    if (langKey === 'en') {
+      return 'Namaste! All your safe medicines for today have already been logged.';
+    }
+    return 'नमस्ते अम्मा! आज की आपकी सभी सुरक्षित दवाइयाँ पहले ही दर्ज हो चुकी हैं।';
   }
 
   const meal = MEAL_WINDOWS[item.meal_window] || MEAL_WINDOWS.AFTER_NASHTA;
-  const mealPhrase = isTe ? meal.label_te : meal.label_hi;
+  const mealPhrase =
+    langKey === 'te' ? meal.label_te : langKey === 'en' ? meal.label_en : meal.label_hi;
 
-  if (isTe) {
+  if (langKey === 'te') {
     return `నమస్కారం అమ్మా! ఇప్పుడు ${mealPhrase} ${item.brand_name} వేసుకునే సమయం అయింది. వేసుకున్న తర్వాత 'అవును' అని చెప్పండి లేదా ఆకుపచ్చ బటన్ నొక్కండి.`;
+  }
+  if (langKey === 'en') {
+    return `Namaste! It is time for ${item.brand_name} (${mealPhrase}). Please say Yes or tap Mark Taken after taking it.`;
   }
   return `नमस्ते अम्मा! अब ${mealPhrase} आपकी ${item.brand_name} लेने का समय हो गया है। लेने के बाद 'हाँ' बोलिए या हरा बटन दबाइए।`;
 }

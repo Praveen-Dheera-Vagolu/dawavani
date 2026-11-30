@@ -63,7 +63,7 @@ export async function transcribeAudio(
       keyMissing: true,
       errorCode: 'SARVAM_KEY_NOT_SET',
       message:
-        'Sarvam voice key is not configured — using browser voice and Quick-Test Voice Chips.',
+        'Live audio recording captured — please use browser microphone speech recognition, Quick-Test Voice Chips, or type below.',
     };
   }
 

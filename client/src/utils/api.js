@@ -1,36 +1,3 @@
-const API_KEY_STORAGE_KEY = 'dawavani_api_key_v1';
-
-export function getStoredApiKey() {
-  try {
-    return localStorage.getItem(API_KEY_STORAGE_KEY) || '';
-  } catch {
-    return '';
-  }
-}
-
-export function setStoredApiKey(rawKey) {
-  try {
-    if (rawKey) {
-      localStorage.setItem(API_KEY_STORAGE_KEY, String(rawKey).trim());
-    }
-  } catch {
-    // Ignore storage errors
-  }
-}
-
-export function clearStoredApiKey() {
-  try {
-    localStorage.removeItem(API_KEY_STORAGE_KEY);
-  } catch {
-    // Ignore storage errors
-  }
-}
-
-function buildAuthHeaders(extraHeaders = {}) {
-  const key = getStoredApiKey();
-  return key ? { 'X-API-Key': key, ...extraHeaders } : { ...extraHeaders };
-}
-
 async function parseJsonSafe(res) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -47,69 +14,13 @@ export async function fetchHealth() {
   return parseJsonSafe(res);
 }
 
-export async function fetchApiKeys() {
-  const res = await fetch('/api/keys');
-  const data = await parseJsonSafe(res);
-  return data.keys || [];
-}
-
-export async function createApiKey(label = 'DawaVani Local Kiosk') {
-  const res = await fetch('/api/keys', {
+export async function requestTtsAudio(text, language = 'hi-IN') {
+  const res = await fetch('/api/tts', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ label }),
+    body: JSON.stringify({ text, language }),
   });
   return parseJsonSafe(res);
-}
-
-export async function revokeApiKey(id) {
-  const res = await fetch(`/api/keys/${id}`, {
-    method: 'DELETE',
-  });
-  return parseJsonSafe(res);
-}
-
-function matchesActiveKeyPrefix(rawKey, keyList = []) {
-  if (!rawKey || !Array.isArray(keyList)) return false;
-  return keyList.some((k) => {
-    if (k.revoked_at || !k.key_prefix) return false;
-    const prefix = String(k.key_prefix).replace('...', '');
-    return prefix.length >= 6 && rawKey.startsWith(prefix);
-  });
-}
-
-export async function ensureDawaVaniKey({ forceRefresh = false } = {}) {
-  const existing = getStoredApiKey();
-  if (!forceRefresh && existing && existing.startsWith('dwv_') && existing.length >= 20) {
-    try {
-      const serverKeys = await fetchApiKeys();
-      if (matchesActiveKeyPrefix(existing, serverKeys)) {
-        return existing;
-      }
-      clearStoredApiKey();
-    } catch {
-      return existing;
-    }
-  }
-  const created = await createApiKey('Kiosk Browser Key');
-  if (created?.apiKey) {
-    setStoredApiKey(created.apiKey);
-    return created.apiKey;
-  }
-  return '';
-}
-
-async function fetchWithAutoRefresh(url, buildOptions) {
-  const hadStoredKey = Boolean(getStoredApiKey());
-  const firstRes = await fetch(url, buildOptions());
-  if (firstRes.status === 401 && hadStoredKey) {
-    const refreshedKey = await ensureDawaVaniKey({ forceRefresh: true }).catch(() => '');
-    if (refreshedKey) {
-      const retryRes = await fetch(url, buildOptions());
-      return parseJsonSafe(retryRes);
-    }
-  }
-  return parseJsonSafe(firstRes);
 }
 
 export async function fetchSamplePrescriptions() {
@@ -141,44 +52,47 @@ export async function submitLocalPrescription({
       formData.append('items', JSON.stringify(items));
     }
 
-    return fetchWithAutoRefresh('/api/prescriptions/scan', () => ({
+    const res = await fetch('/api/prescriptions/scan', {
       method: 'POST',
-      headers: buildAuthHeaders(),
       body: formData,
-    }));
+    });
+    return parseJsonSafe(res);
   }
 
-  return fetchWithAutoRefresh('/api/prescriptions/scan', () => ({
+  const res = await fetch('/api/prescriptions/scan', {
     method: 'POST',
-    headers: buildAuthHeaders({ 'Content-Type': 'application/json' }),
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       clinic_name: clinicName || 'Local OPD Clinic',
       clinic_phone: clinicPhone || '',
       language,
       items,
     }),
-  }));
+  });
+  return parseJsonSafe(res);
 }
 
 export async function selectSamplePrescription(sampleKey, language = 'hi-IN') {
-  return fetchWithAutoRefresh('/api/prescriptions/scan', () => ({
+  const res = await fetch('/api/prescriptions/scan', {
     method: 'POST',
-    headers: buildAuthHeaders({ 'Content-Type': 'application/json' }),
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ sampleKey, language }),
-  }));
+  });
+  return parseJsonSafe(res);
 }
 
 export async function logDose(prescriptionId, regimenItemId, mealWindow, language = 'hi-IN') {
-  return fetchWithAutoRefresh('/api/doses/log', () => ({
+  const res = await fetch('/api/doses/log', {
     method: 'POST',
-    headers: buildAuthHeaders({ 'Content-Type': 'application/json' }),
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       prescriptionId,
       regimenItemId,
       mealWindow,
       language,
     }),
-  }));
+  });
+  return parseJsonSafe(res);
 }
 
 export async function fetchAuditEvents(prescriptionId) {
@@ -188,11 +102,12 @@ export async function fetchAuditEvents(prescriptionId) {
 }
 
 export async function resetPrescriptionDoses(prescriptionId) {
-  return fetchWithAutoRefresh('/api/doses/reset', () => ({
+  const res = await fetch('/api/doses/reset', {
     method: 'POST',
-    headers: buildAuthHeaders({ 'Content-Type': 'application/json' }),
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ prescriptionId }),
-  }));
+  });
+  return parseJsonSafe(res);
 }
 
 export async function sendVoiceAudioQuery(
@@ -206,11 +121,11 @@ export async function sendVoiceAudioQuery(
   formData.append('prescriptionId', String(prescriptionId));
   formData.append('language', language);
 
-  return fetchWithAutoRefresh('/api/voice/query', () => ({
+  const res = await fetch('/api/voice/query', {
     method: 'POST',
-    headers: buildAuthHeaders(),
     body: formData,
-  }));
+  });
+  return parseJsonSafe(res);
 }
 
 export async function sendVoiceTextQuery(
@@ -218,15 +133,16 @@ export async function sendVoiceTextQuery(
   prescriptionId,
   language = 'hi-IN'
 ) {
-  return fetchWithAutoRefresh('/api/voice/query', () => ({
+  const res = await fetch('/api/voice/query', {
     method: 'POST',
-    headers: buildAuthHeaders({ 'Content-Type': 'application/json' }),
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       transcript,
       prescriptionId,
       language,
     }),
-  }));
+  });
+  return parseJsonSafe(res);
 }
 
 export async function verifyStripText({
@@ -234,15 +150,16 @@ export async function verifyStripText({
   prescriptionId,
   language = 'hi-IN',
 }) {
-  return fetchWithAutoRefresh('/api/prescriptions/verify-strip', () => ({
+  const res = await fetch('/api/prescriptions/verify-strip', {
     method: 'POST',
-    headers: buildAuthHeaders({ 'Content-Type': 'application/json' }),
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       foilText,
       prescriptionId,
       language,
     }),
-  }));
+  });
+  return parseJsonSafe(res);
 }
 
 export async function verifyStripFixture(
@@ -250,15 +167,16 @@ export async function verifyStripFixture(
   prescriptionId,
   language = 'hi-IN'
 ) {
-  return fetchWithAutoRefresh('/api/prescriptions/verify-strip', () => ({
+  const res = await fetch('/api/prescriptions/verify-strip', {
     method: 'POST',
-    headers: buildAuthHeaders({ 'Content-Type': 'application/json' }),
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       demoFixture,
       prescriptionId,
       language,
     }),
-  }));
+  });
+  return parseJsonSafe(res);
 }
 
 export async function verifyStripImage(
@@ -271,9 +189,9 @@ export async function verifyStripImage(
   formData.append('prescriptionId', String(prescriptionId));
   formData.append('language', language);
 
-  return fetchWithAutoRefresh('/api/prescriptions/verify-strip', () => ({
+  const res = await fetch('/api/prescriptions/verify-strip', {
     method: 'POST',
-    headers: buildAuthHeaders(),
     body: formData,
-  }));
+  });
+  return parseJsonSafe(res);
 }

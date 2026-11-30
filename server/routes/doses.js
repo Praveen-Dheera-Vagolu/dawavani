@@ -5,13 +5,12 @@ import {
   resetTodayDosesAndAudits,
 } from '../db/queries.js';
 import { attemptLogDose, getTodayISTDate } from '../engine/doseGuard.js';
-import { requireDawaVaniKey } from '../middleware/apiKeyAuth.js';
-import { synthesizeSpeech } from '../services/sarvamService.js';
+import { synthesizeSpeech } from '../services/edgeTtsService.js';
 import { formatSpokenText } from '../utils/spokenTemplates.js';
 
 const router = Router();
 
-router.post('/log', requireDawaVaniKey, async (req, res, next) => {
+router.post('/log', async (req, res, next) => {
   try {
     const {
       prescriptionId,
@@ -61,7 +60,7 @@ router.post('/log', requireDawaVaniKey, async (req, res, next) => {
       spokenText,
       audioBase64: tts.audioBase64,
       audioMimeType: tts.audioMimeType,
-      ttsFallback: tts.audioBase64 ? 'sarvam' : 'browser',
+      ttsFallback: tts.audioBase64 ? 'edge-tts' : 'browser',
     });
   } catch (error) {
     next(error);
@@ -90,7 +89,7 @@ router.get('/audit/:prescriptionId', (req, res, next) => {
   }
 });
 
-router.post('/reset', requireDawaVaniKey, (req, res, next) => {
+router.post('/reset', (req, res, next) => {
   try {
     const rawRxId = req.body?.prescriptionId;
     if (!rawRxId || !/^\d+$/.test(String(rawRxId))) {

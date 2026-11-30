@@ -15,6 +15,7 @@ import {
   buildNativeCardSpeech,
   formatISTTime,
   getLabels,
+  getLangKey,
   MEAL_WINDOWS,
   STATUS_LABELS,
   TIMING_SOURCE_LABELS,
@@ -40,7 +41,9 @@ export default function MedicineCard({
   onLogDose,
 }) {
   const labels = getLabels(language);
-  const isTelugu = String(language).startsWith('te');
+  const langKey = getLangKey(language);
+  const isTelugu = langKey === 'te';
+  const isEnglish = langKey === 'en';
 
   const statusMeta = STATUS_LABELS[item.status] || STATUS_LABELS.VERIFIED;
   const mealMeta = MEAL_WINDOWS[item.meal_window] || MEAL_WINDOWS.UNRESOLVED;
@@ -107,7 +110,9 @@ export default function MedicineCard({
   const isLogging = loggingItemId === item.id;
   const localizedInstruction = isTelugu
     ? item.instruction_te || item.instruction_en
-    : item.instruction_hi || item.instruction_en;
+    : isEnglish
+      ? item.instruction_en
+      : item.instruction_hi || item.instruction_en;
 
   return (
     <article className="rounded-2xl border border-sky-100 bg-white p-4 space-y-3 shadow-sm">
@@ -136,7 +141,11 @@ export default function MedicineCard({
             <span
               className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${statusMeta.classes}`}
             >
-              {isTelugu ? statusMeta.label_te : statusMeta.label_hi}
+              {isTelugu
+                ? statusMeta.label_te
+                : isEnglish
+                  ? statusMeta.label_en
+                  : statusMeta.label_hi}
             </span>
           </div>
         </div>
@@ -168,9 +177,11 @@ export default function MedicineCard({
           </div>
           <div className="min-w-0 flex-1 space-y-0.5">
             <div className="text-base font-bold leading-snug">
-              {isTelugu ? mealMeta.label_te : mealMeta.label_hi}
+              {isTelugu ? mealMeta.label_te : isEnglish ? mealMeta.label_en : mealMeta.label_hi}
             </div>
-            <div className="text-xs font-medium text-slate-600">{mealMeta.label_en}</div>
+            {!isEnglish && (
+              <div className="text-xs font-medium text-slate-600">{mealMeta.label_en}</div>
+            )}
           </div>
         </div>
 
@@ -178,7 +189,9 @@ export default function MedicineCard({
           <span
             className={`inline-flex items-center text-xs font-semibold px-2.5 py-1 rounded-full border ${timingMeta.classes}`}
           >
-            {timingMeta.label_en} • {isTelugu ? timingMeta.label_te : timingMeta.label_hi}
+            {isEnglish
+              ? timingMeta.label_en
+              : `${timingMeta.label_en} • ${isTelugu ? timingMeta.label_te : timingMeta.label_hi}`}
           </span>
         </div>
       </div>

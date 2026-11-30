@@ -6,12 +6,9 @@ import {
 } from '../db/queries.js';
 import { attemptLogDose, checkDoseStatus } from '../engine/doseGuard.js';
 import { normalizeVoiceQuery } from '../engine/intentNormalizer.js';
-import { requireDawaVaniKey } from '../middleware/apiKeyAuth.js';
+import { synthesizeSpeech } from '../services/edgeTtsService.js';
 import { generatePrescriptionAssistantReply } from '../services/geminiService.js';
-import {
-  synthesizeSpeech,
-  transcribeAudio,
-} from '../services/sarvamService.js';
+import { transcribeAudio } from '../services/sarvamService.js';
 import { formatSpokenText } from '../utils/spokenTemplates.js';
 
 const router = Router();
@@ -22,7 +19,6 @@ const upload = multer({
 
 router.post(
   '/query',
-  requireDawaVaniKey,
   upload.single('audio'),
   async (req, res, next) => {
     try {
@@ -235,7 +231,7 @@ router.post(
         aiModel,
         audioBase64: tts.audioBase64,
         audioMimeType: tts.audioMimeType,
-        ttsFallback: tts.audioBase64 ? 'sarvam' : 'browser',
+        ttsFallback: tts.audioBase64 ? 'edge-tts' : 'browser',
         meta: {
           previousTakenAt,
           prescriptionId: prescription.id,

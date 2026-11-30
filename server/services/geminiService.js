@@ -2,9 +2,9 @@ import { GoogleGenAI, Type } from '@google/genai';
 import { isValidExternalKey } from '../utils/config.js';
 
 const GEMINI_MODELS = [
+  'gemini-3.8-flash',
   'gemini-3.5-flash-lite',
   'gemini-flash-latest',
-  'gemini-3-flash-preview',
 ];
 
 let cachedClient = null;
@@ -28,7 +28,11 @@ function getGeminiClient() {
 async function generateJsonWithFallback(contents, responseSchema, systemInstruction) {
   const ai = getGeminiClient();
   if (!ai) {
-    return { ok: false, keyMissing: true, error: 'GEMINI_API_KEY is not configured.' };
+    return {
+      ok: false,
+      keyMissing: true,
+      error: 'GEMINI_API_KEY not set — using pre-loaded sample prescriptions in Demo Mode.',
+    };
   }
 
   let lastError = null;

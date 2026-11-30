@@ -349,7 +349,7 @@ export default function VoiceMicPanel({
       aria-modal="true"
       aria-label="Voice Assistant"
     >
-      <div className="w-full max-w-[430px] max-h-[92vh] bg-sky-50/40 rounded-t-3xl shadow-2xl border-x border-t border-sky-200 flex flex-col overflow-hidden">
+      <div className="w-full max-w-[430px] max-h-[92vh] bg-sky-50/40 rounded-t-3xl shadow-2xl border-x border-t border-sky-200 flex flex-col overflow-hidden animate-card-enter">
         <div className="bg-white border-b border-sky-100 px-4 py-4 flex items-center justify-between gap-3">
           <div className="min-w-0 space-y-1">
             <h2 className="text-lg font-bold text-slate-900 leading-snug truncate">
@@ -396,7 +396,7 @@ export default function VoiceMicPanel({
                 type="button"
                 disabled={processing || !activePrescription}
                 onClick={handleStartMic}
-                className="w-full min-h-20 rounded-2xl bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white px-4 py-4 flex items-center justify-center gap-3.5 cursor-pointer shadow-md shadow-sky-600/20 transition"
+                className="w-full min-h-20 rounded-2xl bg-sky-600 hover:bg-sky-700 active:scale-[0.98] disabled:opacity-60 text-white px-4 py-4 flex items-center justify-center gap-3.5 cursor-pointer shadow-md shadow-sky-600/25 animate-mic-ripple transition"
               >
                 {processing ? (
                   <Loader2 className="w-7 h-7 animate-spin text-white" />

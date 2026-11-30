@@ -23,7 +23,7 @@ export default function LockoutEscalation({
     return (
       <div
         role="alert"
-        className="bg-red-600 text-white rounded-2xl p-4 shadow-md border border-red-700 space-y-3"
+        className="bg-red-600 text-white rounded-3xl p-4 shadow-md border-2 border-red-700 space-y-3 animate-alert-glow animate-card-enter"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3">

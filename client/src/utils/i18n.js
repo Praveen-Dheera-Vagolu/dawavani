@@ -27,18 +27,23 @@ export function formatISTTime(sqliteTimestamp) {
 export const UI_LABELS = {
   'hi-IN': {
     appTitle: 'दवावाणी',
-    appSubtitle: 'DawaVani • Senior Medication Safety Kiosk',
-    demoModeTitle: 'दवावाणी सुरक्षा मोड सक्रिय',
-    demoModeSub: '100% Local Clinical Safety & Voice Companion',
-    liveModeTitle: 'दवावाणी AI व आवाज़ सहायक सक्रिय',
-    liveModeSub: '100% Local Clinical Safety & Voice Companion',
+    appSubtitle: 'बुज़ुर्गों की दवाई का आसान साथी',
+    demoModeTitle: 'दवावाणी तैयार है • आराम से सुनें या बोलें',
+    demoModeSub: 'नीचे पर्चा चुनें, सुनें या माइक दबाकर पूछें',
+    liveModeTitle: 'दवावाणी AI व आवाज़ सहायक तैयार है',
+    liveModeSub: 'नीचे पर्चा चुनें, सुनें या माइक दबाकर पूछें',
+    step1Title: '1. पर्चा चुनें',
+    step2Title: '2. सुनें / पूछें',
+    step3Title: '3. दवाई दर्ज',
+    hearAllBtn: 'आज की सारी दवाइयाँ सुनें',
+    hearAllSub: 'आसान शब्दों में पूरा समय और सावधानी सुनें',
     dpdpBarText: 'आपका पर्चा और जानकारी केवल आपके फोन पर सुरक्षित रहती है। नाम व पहचान छिपाई जाती है।',
-    dpdpBarSub: 'DPDP Privacy: Data stays local on-device with patient headers masked.',
+    dpdpBarSub: 'DPDP Privacy: Data stays safe on this device.',
     dpdpListenAgree: 'सुनें और सहमत हों',
     dpdpListenAgreeSub: 'Listen & Agree',
     dpdpOk: 'ठीक है',
-    samplesHeading: 'जाँच के लिए तैयार पर्चे',
-    samplesSub: 'Pre-Seeded Clinical Prescriptions',
+    samplesHeading: '1. अपना पर्चा चुनें या फ़ोटो लें',
+    samplesSub: 'नीचे डॉक्टर के पर्चे पर टैप करें',
     uploadBtn: 'नया पर्चा स्कैन करें (फ़ोटो)',
     uploadBtnSub: 'Upload Prescription Photo',
     privacyMaskToggle: 'गोपनीयता कवच: मरीज़ का नाम छिपाएं (DPDP)',
@@ -117,18 +122,23 @@ export const UI_LABELS = {
   },
   'te-IN': {
     appTitle: 'దవావాణి',
-    appSubtitle: 'DawaVani • Senior Medication Safety Kiosk',
-    demoModeTitle: 'దవావాణి సురక్షా మోడ్ సిద్ధంగా ఉంది',
-    demoModeSub: '100% Local Clinical Safety & Voice Companion',
-    liveModeTitle: 'దవావాణి AI & వాయిస్ అసిస్టెంట్ యాక్టివ్',
-    liveModeSub: '100% Local Clinical Safety & Voice Companion',
+    appSubtitle: 'పెద్దల మందుల సులభ సహాయకుడు',
+    demoModeTitle: 'దవావాణి సిద్ధంగా ఉంది • వినండి లేదా అడగండి',
+    demoModeSub: 'క్రింద చీటీ ఎంచుకోండి, వినండి లేదా మైక్ నొక్కండి',
+    liveModeTitle: 'దవావాణి AI & వాయిస్ సహాయకుడు సిద్ధం',
+    liveModeSub: 'క్రింద చీటీ ఎంచుకోండి, వినండి లేదా మైక్ నొక్కండి',
+    step1Title: '1. చీటీ ఎంచుకోండి',
+    step2Title: '2. వినండి / అడగండి',
+    step3Title: '3. నమోదు చేయండి',
+    hearAllBtn: 'ఈరోజు అన్ని మందులు వినండి',
+    hearAllSub: 'మీ చీటీ వివరాలు సులభంగా వినండి',
     dpdpBarText: 'మీ చీటీ వివరాలు మీ ఫోన్‌లోనే సురక్షితంగా ఉంటాయి. పేరు మరియు వ్యక్తిగత వివరాలు దాచబడతాయి.',
-    dpdpBarSub: 'DPDP Privacy: Data stays local on-device with patient headers masked.',
+    dpdpBarSub: 'DPDP Privacy: Data stays safe on this device.',
     dpdpListenAgree: 'విని అంగీకరించండి',
     dpdpListenAgreeSub: 'Listen & Agree',
     dpdpOk: 'సరే',
-    samplesHeading: 'పరీక్ష కోసం చీటీలు',
-    samplesSub: 'Pre-Seeded Clinical Prescriptions',
+    samplesHeading: '1. మీ చీటీ ఎంచుకోండి లేదా ఫోటో తీయండి',
+    samplesSub: 'క్రింద డాక్టర్ చీటీపై నొక్కండి',
     uploadBtn: 'కొత్త చీటీ ఫోటో తీయండి',
     uploadBtnSub: 'Upload Prescription Photo',
     privacyMaskToggle: 'గోప్యత కవచం: రోగి పేరు దాచండి (DPDP)',
@@ -207,18 +217,23 @@ export const UI_LABELS = {
   },
   'en-IN': {
     appTitle: 'DawaVani',
-    appSubtitle: 'Senior Medication Safety Kiosk',
-    demoModeTitle: 'Demo Mode • Edge Neural Voice Ready',
-    demoModeSub: 'Single-Session Local SQLite • Zero Keys Required',
-    liveModeTitle: 'Live OCR • Edge Neural Voice Ready',
-    liveModeSub: 'Single-Session Local SQLite • Safety Guardrails Active',
+    appSubtitle: 'Easy Medicine Helper for Elders & Families',
+    demoModeTitle: 'DawaVani Helper is Ready',
+    demoModeSub: 'Pick a prescription below, tap Listen, or tap Speak',
+    liveModeTitle: 'Smart Photo Reader & Voice Ready',
+    liveModeSub: 'Pick or snap a prescription below, tap Listen, or tap Speak',
+    step1Title: '1. Pick Slip',
+    step2Title: '2. Listen / Ask',
+    step3Title: '3. Mark Taken',
+    hearAllBtn: 'Hear Full Medicine Guide',
+    hearAllSub: 'Listen to all medicines and meal timings slowly',
     dpdpBarText: 'Your prescription stays private on this device. Patient headers are masked before any scan.',
-    dpdpBarSub: 'DPDP Privacy Shield: Patient name masked locally.',
+    dpdpBarSub: 'Privacy Shield: Patient name hidden locally.',
     dpdpListenAgree: 'Listen & Agree',
     dpdpListenAgreeSub: 'Speak Consent',
     dpdpOk: 'Okay',
-    samplesHeading: 'Sample Prescriptions',
-    samplesSub: 'Pre-Loaded Clinical Prescriptions (Zero-Key Ready)',
+    samplesHeading: '1. Pick or Snap Doctor Slip',
+    samplesSub: 'Tap any clinic card below or take a photo',
     uploadBtn: 'Scan / Snap Prescription',
     uploadBtnSub: 'Upload Slip Photo',
     privacyMaskToggle: 'Privacy Shield: Mask Patient Header (DPDP)',
@@ -747,4 +762,15 @@ export function buildMealCallGreeting(item, language = 'hi-IN') {
     return `Namaste! It is time for ${item.brand_name} (${mealPhrase}). Please say Yes or tap Mark Taken after taking it.`;
   }
   return `नमस्ते अम्मा! अब ${mealPhrase} आपकी ${item.brand_name} लेने का समय हो गया है। लेने के बाद 'हाँ' बोलिए या हरा बटन दबाइए।`;
+}
+
+/**
+ * Builds a complete slow, warm audio guide for every medicine on the active slip.
+ */
+export function buildFullPrescriptionSpeech(prescription, language = 'hi-IN') {
+  const items = prescription?.regimen_items || [];
+  if (items.length === 0) return '';
+  return items
+    .map((item) => buildNativeCardSpeech(item, language, prescription.clinic_phone))
+    .join(' ');
 }

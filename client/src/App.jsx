@@ -12,6 +12,7 @@ import {
   Sparkles,
   Square,
   UserCheck,
+  Volume2,
 } from 'lucide-react';
 import AuditDrawer from './components/AuditDrawer.jsx';
 import IncomingCallModal from './components/IncomingCallModal.jsx';
@@ -29,7 +30,11 @@ import {
   resetPrescriptionDoses,
 } from './utils/api.js';
 import { playSpokenResponse, stopCurrentAudio } from './utils/audioPlayer.js';
-import { buildConsentSpeech, getLabels } from './utils/i18n.js';
+import {
+  buildConsentSpeech,
+  buildFullPrescriptionSpeech,
+  getLabels,
+} from './utils/i18n.js';
 
 const DPDP_STORAGE_KEY = 'dawavani_dpdp_consent_v1';
 
@@ -400,6 +405,31 @@ export default function App() {
 
         {/* Zero-Wall Mode Banner */}
         <div className="px-4 pt-4 space-y-3 bg-sky-50/30">
+          {/* Guided 3-Step Elder Roadmap */}
+          <div className="grid grid-cols-3 gap-1.5 text-center">
+            <div className="rounded-xl bg-sky-100/80 border border-sky-200 px-2 py-2 text-xs font-bold text-sky-950">
+              {labels.step1Title}
+            </div>
+            <div
+              className={`rounded-xl border px-2 py-2 text-xs font-bold transition ${
+                activePrescription
+                  ? 'bg-sky-600 border-sky-600 text-white shadow-xs'
+                  : 'bg-white border-sky-200 text-slate-600'
+              }`}
+            >
+              {labels.step2Title}
+            </div>
+            <div
+              className={`rounded-xl border px-2 py-2 text-xs font-bold transition ${
+                activePrescription && pendingCount === 0
+                  ? 'bg-emerald-600 border-emerald-600 text-white shadow-xs'
+                  : 'bg-white border-sky-200 text-slate-700'
+              }`}
+            >
+              {labels.step3Title}
+            </div>
+          </div>
+
           {healthError ? (
             <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-amber-950 flex items-center gap-3">
               <ShieldAlert className="w-5 h-5 text-amber-700 shrink-0" />
@@ -506,34 +536,57 @@ export default function App() {
           )}
 
           {activePrescription && (
-            <section className="space-y-3 pt-1">
-              <div className="rounded-2xl bg-gradient-to-r from-sky-600 to-sky-500 text-white p-4 shadow-sm flex items-center justify-between gap-3">
-                <div className="min-w-0 space-y-0.5">
-                  <div className="text-lg font-bold leading-snug truncate">
-                    {activePrescription.clinic_name}
+            <section className="space-y-3.5 pt-1 animate-card-enter">
+              <div className="rounded-3xl bg-gradient-to-br from-sky-600 via-sky-600 to-sky-500 text-white p-4 shadow-md space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="text-lg font-bold leading-snug truncate">
+                      🏥 {activePrescription.clinic_name}
+                    </div>
+                    <div className="text-xs font-medium text-sky-100 truncate">
+                      {activePrescription.label}
+                    </div>
+                    {activePrescription.clinic_phone && (
+                      <a
+                        href={`tel:${String(activePrescription.clinic_phone).replace(/[^\d+]/g, '')}`}
+                        className="inline-flex items-center gap-1.5 pt-1 text-xs font-bold text-white hover:underline whitespace-nowrap tabular-nums"
+                      >
+                        <Phone className="w-3.5 h-3.5" />
+                        <span>{activePrescription.clinic_phone}</span>
+                      </a>
+                    )}
                   </div>
-                  <div className="text-xs font-medium text-sky-100 truncate">
-                    {activePrescription.label}
+
+                  <div className="rounded-2xl bg-white/15 border border-white/25 px-3.5 py-2 text-center shrink-0">
+                    <div className="text-xl font-bold leading-none text-white">
+                      {pendingCount}
+                    </div>
+                    <div className="text-xs font-medium text-sky-100 mt-1">
+                      {labels.pendingDosesSub}
+                    </div>
                   </div>
-                  {activePrescription.clinic_phone && (
-                    <a
-                      href={`tel:${String(activePrescription.clinic_phone).replace(/[^\d+]/g, '')}`}
-                      className="inline-flex items-center gap-1.5 pt-1 text-xs font-bold text-white hover:underline whitespace-nowrap tabular-nums"
-                    >
-                      <Phone className="w-3.5 h-3.5" />
-                      <span>{activePrescription.clinic_phone}</span>
-                    </a>
-                  )}
                 </div>
 
-                <div className="rounded-xl bg-white/15 border border-white/25 px-3.5 py-2 text-center shrink-0">
-                  <div className="text-xl font-bold leading-none text-white">
-                    {pendingCount}
+                <button
+                  type="button"
+                  onClick={() =>
+                    handlePlayAudio({
+                      spokenText: buildFullPrescriptionSpeech(activePrescription, language),
+                      language,
+                    })
+                  }
+                  className="w-full min-h-14 rounded-2xl bg-white hover:bg-sky-50 active:scale-[0.98] text-sky-900 px-4 py-2.5 flex items-center justify-center gap-3 cursor-pointer shadow-sm transition"
+                >
+                  <Volume2 className="w-6 h-6 text-sky-600 shrink-0" />
+                  <div className="text-left">
+                    <div className="text-sm font-bold leading-snug">
+                      {labels.hearAllBtn}
+                    </div>
+                    <div className="text-xs font-medium text-slate-600">
+                      {labels.hearAllSub}
+                    </div>
                   </div>
-                  <div className="text-xs font-medium text-sky-100 mt-1">
-                    {labels.pendingDosesSub}
-                  </div>
-                </div>
+                </button>
               </div>
 
               {awaitingCaregiverConfirm && (
@@ -618,7 +671,7 @@ export default function App() {
                 setCallOpen(false);
                 setVoiceOpen(true);
               }}
-              className="min-h-16 rounded-2xl bg-sky-600 hover:bg-sky-700 disabled:opacity-50 border border-sky-600 text-white px-2.5 py-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer disabled:cursor-not-allowed shadow-md shadow-sky-600/20 transition"
+              className="min-h-18 -mt-2 rounded-2xl bg-sky-600 hover:bg-sky-700 active:scale-95 disabled:opacity-50 border-2 border-white text-white px-2.5 py-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer disabled:cursor-not-allowed shadow-lg shadow-sky-600/30 animate-mic-ripple transition"
             >
               <Mic className="w-5 h-5 text-white" />
               <span className="text-xs font-bold leading-snug text-center">

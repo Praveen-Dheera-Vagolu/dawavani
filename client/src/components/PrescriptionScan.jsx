@@ -346,24 +346,24 @@ export default function PrescriptionScan({
               type="button"
               onClick={() => handleSelectFixture(rx)}
               disabled={Boolean(switchingKey)}
-              className={`w-full min-h-16 rounded-2xl p-4 text-left flex items-center justify-between gap-3 transition cursor-pointer ${
+              className={`animate-card-enter active:scale-[0.98] w-full min-h-18 rounded-2xl p-4 text-left flex items-center justify-between gap-3 transition cursor-pointer ${
                 isActive
-                  ? 'border-2 border-sky-500 bg-sky-50/70 shadow-sm'
+                  ? 'border-2 border-sky-500 bg-sky-50/80 shadow-sm'
                   : 'border border-sky-100 bg-white hover:border-sky-300 shadow-sm'
               }`}
             >
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <div
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                  className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 text-lg ${
                     isActive
                       ? 'bg-sky-600 text-white'
-                      : 'bg-sky-50 text-sky-600 border border-sky-100'
+                      : 'bg-sky-50 text-sky-700 border border-sky-200'
                   }`}
                 >
                   {isBusy ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
                   ) : (
-                    <FileText className="w-5 h-5" />
+                    <span role="img" aria-hidden="true">🏥</span>
                   )}
                 </div>
                 <div className="min-w-0 flex-1 space-y-0.5">

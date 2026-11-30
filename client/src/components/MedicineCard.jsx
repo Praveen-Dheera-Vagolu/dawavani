@@ -11,6 +11,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import LockoutEscalation from './LockoutEscalation.jsx';
+import PillGraphic from './PillGraphic.jsx';
 import {
   buildNativeCardSpeech,
   formatISTTime,
@@ -91,52 +92,6 @@ function getMealSceneMeta(mealWindow, langKey) {
   }
 }
 
-/**
- * Renders a simple color-matched tablet/capsule visual so elderly users
- * immediately recognize the medicine by shape and color.
- */
-function VisualPillBadge({ appearance = '' }) {
-  const lower = String(appearance || '').toLowerCase();
-  const isCapsule = lower.includes('capsule');
-
-  let fillA = '#f8fafc';
-  let fillB = '#e2e8f0';
-  let stroke = '#94a3b8';
-
-  if (lower.includes('yellow') || lower.includes('peeli')) {
-    fillA = '#facc15';
-    fillB = '#fef08a';
-    stroke = '#ca8a04';
-  } else if (lower.includes('pink') || lower.includes('gulabi')) {
-    fillA = '#f472b6';
-    fillB = '#fbcfe8';
-    stroke = '#db2777';
-  } else if (lower.includes('blue')) {
-    fillA = '#38bdf8';
-    fillB = '#bae6fd';
-    stroke = '#0284c7';
-  }
-
-  return (
-    <div
-      className="w-12 h-12 rounded-2xl bg-sky-50/80 border border-sky-200 flex items-center justify-center shrink-0 shadow-xs"
-      title={appearance || 'Medicine pill'}
-    >
-      {isCapsule ? (
-        <svg viewBox="0 0 40 24" className="w-8 h-5 animate-float-gentle" aria-hidden="true">
-          <rect x="2" y="4" width="36" height="16" rx="8" fill={fillB} stroke={stroke} strokeWidth="2" />
-          <path d="M10 4 H20 V20 H10 A8 8 0 0 1 10 4 Z" fill={fillA} stroke={stroke} strokeWidth="2" />
-        </svg>
-      ) : (
-        <svg viewBox="0 0 32 32" className="w-7 h-7 animate-float-gentle" aria-hidden="true">
-          <circle cx="16" cy="16" r="11" fill={fillA} stroke={stroke} strokeWidth="2" />
-          <line x1="8" y1="16" x2="24" y2="16" stroke={stroke} strokeWidth="1.8" strokeLinecap="round" />
-        </svg>
-      )}
-    </div>
-  );
-}
-
 export default function MedicineCard({
   item,
   language,
@@ -166,7 +121,7 @@ export default function MedicineCard({
       <article className="animate-card-enter rounded-3xl border-2 border-rose-300 bg-white p-4 space-y-3 shadow-sm">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0">
-            <VisualPillBadge appearance={item.appearance} />
+            <PillGraphic appearance={item.appearance} />
             <div className="space-y-1 min-w-0">
               <h3 className="text-lg font-bold text-slate-900 leading-snug">
                 {item.brand_name}{' '}
@@ -227,16 +182,15 @@ export default function MedicineCard({
 
   return (
     <article
-      className={`animate-card-enter rounded-3xl border-2 p-4 space-y-3.5 shadow-sm transition-colors ${
-        matchingLog
+      className={`animate-card-enter rounded-3xl border-2 p-4 space-y-3.5 shadow-sm transition-colors ${matchingLog
           ? 'border-emerald-300 bg-emerald-50/20'
           : 'border-sky-100 bg-white'
-      }`}
+        }`}
     >
       {/* Top Row: Visual Pill Illustration + Brand + Giant Listen Button */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0 flex-1">
-          <VisualPillBadge appearance={item.appearance} />
+          <PillGraphic appearance={item.appearance} />
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <h3 className="text-lg font-bold text-slate-900 leading-snug">

@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Camera,
   ClipboardList,
   Mic,
   Phone,
@@ -15,9 +16,11 @@ import {
   Volume2,
 } from 'lucide-react';
 import AuditDrawer from './components/AuditDrawer.jsx';
+import DailyTimeline from './components/DailyTimeline.jsx';
 import IncomingCallModal from './components/IncomingCallModal.jsx';
 import LockoutEscalation from './components/LockoutEscalation.jsx';
 import MedicineCard from './components/MedicineCard.jsx';
+import NextDoseHeroCard from './components/NextDoseHeroCard.jsx';
 import PrescriptionScan from './components/PrescriptionScan.jsx';
 import StripVerifierModal from './components/StripVerifierModal.jsx';
 import VoiceMicPanel from './components/VoiceMicPanel.jsx';
@@ -59,6 +62,8 @@ export default function App() {
   const [auditLoading, setAuditLoading] = useState(false);
   const [resettingAudit, setResettingAudit] = useState(false);
   const [loggingItemId, setLoggingItemId] = useState(null);
+  const rxSectionRef = useRef(null);
+  const medsSectionRef = useRef(null);
 
   const [dpdpConsentAccepted, setDpdpConsentAccepted] = useState(() => {
     try {
@@ -296,34 +301,165 @@ export default function App() {
 
   const pendingCount = activePrescription?.pending_items?.length ?? 0;
 
+  const statusHeadline = useMemo(() => {
+    if (!health) return 'Checking status...';
+    if (health.hasGeminiKey && health.hasSarvamKey) {
+      return labels.liveModeTitle;
+    }
+    if (health.hasGeminiKey) {
+      return 'Live Photo OCR Active • Optional Voice Ready';
+    }
+    if (health.hasSarvamKey) {
+      return 'Sarvam Voice Active • Zero-Key Rx Mode';
+    }
+    return labels.demoModeTitle;
+  }, [health, labels.demoModeTitle, labels.liveModeTitle]);
+
+  const statusSubline = useMemo(() => {
+    if (!health) return '';
+    if (health.hasGeminiKey && health.hasSarvamKey) {
+      return labels.liveModeSub;
+    }
+    return labels.demoModeSub;
+  }, [health, labels.demoModeSub, labels.liveModeSub]);
+
+  function handleTimelineSelect(slotKey) {
+    if (!activePrescription) return;
+    const windowMap = {
+      morning: new Set(['BEFORE_NASHTA', 'AFTER_NASHTA']),
+      lunch: new Set(['BEFORE_DOPAHAR', 'AFTER_DOPAHAR']),
+      dinner: new Set(['BEFORE_RAAT', 'AFTER_RAAT', 'BEDTIME']),
+    };
+    const slotSet = windowMap[slotKey];
+    const matches = (activePrescription.regimen_items || []).filter((item) =>
+      slotSet?.has(item.meal_window)
+    );
+    if (matches.length > 0) {
+      const spoken = matches
+        .map((m) =>
+          String(language).startsWith('te')
+            ? m.instruction_te || m.instruction_en
+            : String(language).startsWith('en')
+              ? m.instruction_en
+              : m.instruction_hi || m.instruction_en
+        )
+        .join(' ');
+      handlePlayAudio({ spokenText: spoken, language });
+    }
+    medsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   return (
-    <div className="min-h-screen bg-gradient-to-b from-sky-50 via-white to-sky-100/60 flex justify-center">
-      <div className="w-full max-w-[430px] mx-auto min-h-screen bg-white shadow-[0_12px_40px_rgba(14,165,233,0.12)] border-x border-sky-100 flex flex-col relative">
-        {/* Sticky Top Kiosk Header */}
-        <header className="bg-white/95 backdrop-blur border-b border-sky-100 px-4 pt-4 pb-3.5 sticky top-0 z-30 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-11 h-11 rounded-2xl bg-sky-50 border border-sky-200 flex items-center justify-center shrink-0">
-                <Pill className="w-6 h-6 text-sky-600" />
+    <div className="min-h-screen bg-gradient-to-b from-slate-100 via-sky-50/50 to-slate-100 flex justify-center">
+      <div className="w-full max-w-[430px] mx-auto min-h-screen bg-slate-50/70 shadow-[0_12px_40px_rgba(15,23,42,0.08)] border-x border-sky-100 flex flex-col relative">
+        {/* Sticky Top Kiosk Header with Organic Sky/Mint Wave Accent */}
+        <header className="relative bg-white/95 backdrop-blur border-b border-sky-100 px-4 pt-4 pb-3 sticky top-0 z-30 overflow-hidden space-y-2.5">
+          <svg
+            viewBox="0 0 430 64"
+            preserveAspectRatio="none"
+            className="absolute inset-x-0 top-0 w-full h-16 pointer-events-none select-none opacity-80"
+            aria-hidden="true"
+          >
+            <path
+              d="M0,0 L430,0 L430,36 C335,58 245,16 145,42 C72,60 25,44 0,34 Z"
+              fill="url(#dawavaniHeaderWave)"
+            />
+            <defs>
+              <linearGradient id="dawavaniHeaderWave" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#e0f2fe" />
+                <stop offset="55%" stopColor="#ecfeff" />
+                <stop offset="100%" stopColor="#d1fae5" />
+              </linearGradient>
+            </defs>
+          </svg>
+
+          <div className="relative z-10 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-10 h-10 rounded-2xl bg-sky-600 text-white shadow-sm flex items-center justify-center shrink-0">
+                <Pill className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <h1 className="text-xl font-bold tracking-tight leading-snug text-slate-900 truncate">
+                <h1 className="text-lg font-extrabold tracking-tight leading-tight text-slate-900 truncate">
                   {labels.appTitle}
                 </h1>
-                <p className="text-xs font-medium text-slate-500 truncate">
+                <p className="text-[11px] font-semibold text-slate-500 truncate">
                   {labels.appSubtitle}
                 </p>
               </div>
             </div>
+
+            {/* Compact Segmented Language Switcher (EN | हिंदी | తెలుగు) */}
+            <div
+              className="inline-flex items-center bg-white/90 border border-sky-200 p-1 rounded-2xl shadow-xs shrink-0"
+              role="group"
+              aria-label="Language switcher"
+            >
+              <button
+                type="button"
+                onClick={() => handleLanguageSwitch('en-IN')}
+                className={`min-h-9 px-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  language === 'en-IN'
+                    ? 'bg-sky-600 text-white shadow-xs'
+                    : 'text-slate-700 hover:bg-sky-50'
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => handleLanguageSwitch('hi-IN')}
+                className={`min-h-9 px-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  language === 'hi-IN'
+                    ? 'bg-sky-600 text-white shadow-xs'
+                    : 'text-slate-700 hover:bg-sky-50'
+                }`}
+              >
+                हिंदी
+              </button>
+              <button
+                type="button"
+                onClick={() => handleLanguageSwitch('te-IN')}
+                className={`min-h-9 px-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  language === 'te-IN'
+                    ? 'bg-sky-600 text-white shadow-xs'
+                    : 'text-slate-700 hover:bg-sky-50'
+                }`}
+              >
+                తెలుగు
+              </button>
+            </div>
+          </div>
+
+          {/* Accurate Runtime Status Line + Stop Audio / Quick Reset */}
+          <div className="relative z-10 flex items-center justify-between gap-2 pt-0.5">
+            {healthError ? (
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-800 truncate">
+                <ShieldAlert className="w-4 h-4 shrink-0" />
+                <span className="truncate">Backend unreachable</span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5 min-w-0">
+                <Sparkles className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                <div className="min-w-0 truncate text-xs font-bold text-slate-700">
+                  {statusHeadline}
+                  {statusSubline && (
+                    <span className="hidden sm:inline font-medium text-slate-500">
+                      {' '}
+                      • {statusSubline}
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
 
             <div className="flex items-center gap-1.5 shrink-0">
               {isSpeaking && (
                 <button
                   type="button"
                   onClick={stopCurrentAudio}
-                  className="px-2.5 py-2 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs font-bold flex items-center gap-1 animate-pulse cursor-pointer shadow-sm"
+                  className="px-2.5 py-1 rounded-full bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold flex items-center gap-1 animate-pulse cursor-pointer shadow-xs"
                 >
-                  <Square className="w-3.5 h-3.5 fill-current" />
+                  <Square className="w-3 h-3 fill-current" />
                   <span>{labels.speakingStop}</span>
                 </button>
               )}
@@ -333,128 +469,19 @@ export default function App() {
                   type="button"
                   disabled={resettingAudit}
                   onClick={() => handleResetPrescription(activePrescription.id)}
-                  className="min-h-11 px-2.5 py-2 rounded-xl bg-white hover:bg-sky-50 border border-sky-200 text-sky-900 text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition"
-                  aria-label="Reset Demo Doses"
-                  title="Reset Today's Doses"
+                  className="px-2.5 py-1 rounded-full bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 text-[11px] font-bold flex items-center gap-1 cursor-pointer disabled:opacity-50 transition"
+                  aria-label="Reset Today's Doses"
                 >
-                  <RotateCcw className={`w-4 h-4 text-sky-600 ${resettingAudit ? 'animate-spin' : ''}`} />
+                  <RotateCcw className={`w-3 h-3 text-sky-600 ${resettingAudit ? 'animate-spin' : ''}`} />
                   <span>Reset</span>
                 </button>
               )}
-
-              <button
-                type="button"
-                onClick={() => {
-                  if (activePrescriptionId) {
-                    loadAuditForPrescription(activePrescriptionId);
-                  }
-                  setAuditOpen(true);
-                }}
-                className="min-h-11 px-2.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 flex items-center gap-1.5 cursor-pointer transition"
-                aria-label="Open Caregiver Audit Log"
-              >
-                <ClipboardList className="w-4 h-4 text-sky-600" />
-                <span className="text-xs font-bold">{labels.auditBtn}</span>
-                <span className="min-w-5 h-5 px-1.5 rounded-full bg-sky-600 text-white text-xs font-bold flex items-center justify-center">
-                  {auditEvents.length}
-                </span>
-              </button>
             </div>
-          </div>
-
-          <div
-            className="grid grid-cols-3 gap-1.5 bg-sky-50 p-1 rounded-2xl border border-sky-200"
-            role="group"
-            aria-label="Language toggle"
-          >
-            <button
-              type="button"
-              onClick={() => handleLanguageSwitch('hi-IN')}
-              className={`min-h-12 rounded-xl text-sm font-bold transition cursor-pointer ${
-                language === 'hi-IN'
-                  ? 'bg-sky-600 text-white shadow-sm'
-                  : 'text-slate-700 hover:bg-sky-100/70'
-              }`}
-            >
-              हिन्दी
-            </button>
-            <button
-              type="button"
-              onClick={() => handleLanguageSwitch('te-IN')}
-              className={`min-h-12 rounded-xl text-sm font-bold transition cursor-pointer ${
-                language === 'te-IN'
-                  ? 'bg-sky-600 text-white shadow-sm'
-                  : 'text-slate-700 hover:bg-sky-100/70'
-              }`}
-            >
-              తెలుగు
-            </button>
-            <button
-              type="button"
-              onClick={() => handleLanguageSwitch('en-IN')}
-              className={`min-h-12 rounded-xl text-sm font-bold transition cursor-pointer ${
-                language === 'en-IN'
-                  ? 'bg-sky-600 text-white shadow-sm'
-                  : 'text-slate-700 hover:bg-sky-100/70'
-              }`}
-            >
-              English
-            </button>
           </div>
         </header>
 
-        {/* Zero-Wall Mode Banner */}
-        <div className="px-4 pt-4 space-y-3 bg-sky-50/30">
-          {/* Guided 3-Step Elder Roadmap */}
-          <div className="grid grid-cols-3 gap-1.5 text-center">
-            <div className="rounded-xl bg-sky-100/80 border border-sky-200 px-2 py-2 text-xs font-bold text-sky-950">
-              {labels.step1Title}
-            </div>
-            <div
-              className={`rounded-xl border px-2 py-2 text-xs font-bold transition ${
-                activePrescription
-                  ? 'bg-sky-600 border-sky-600 text-white shadow-xs'
-                  : 'bg-white border-sky-200 text-slate-600'
-              }`}
-            >
-              {labels.step2Title}
-            </div>
-            <div
-              className={`rounded-xl border px-2 py-2 text-xs font-bold transition ${
-                activePrescription && pendingCount === 0
-                  ? 'bg-emerald-600 border-emerald-600 text-white shadow-xs'
-                  : 'bg-white border-sky-200 text-slate-700'
-              }`}
-            >
-              {labels.step3Title}
-            </div>
-          </div>
-
-          {healthError ? (
-            <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-amber-950 flex items-center gap-3">
-              <ShieldAlert className="w-5 h-5 text-amber-700 shrink-0" />
-              <div className="text-xs font-semibold leading-normal">
-                Backend unreachable on `/api/health` — ensure Express server is running.
-              </div>
-            </div>
-          ) : !health ? (
-            <div className="rounded-2xl border border-sky-100 bg-white p-3.5 text-xs font-semibold text-slate-600">
-              Checking local system status...
-            </div>
-          ) : (
-            <div className="rounded-2xl border border-sky-200 bg-sky-50/70 p-3.5 text-slate-900 flex items-center gap-2.5">
-              <Sparkles className="w-5 h-5 text-sky-600 shrink-0" />
-              <div className="min-w-0">
-                <div className="text-sm font-bold leading-snug truncate">
-                  {health.hasGeminiKey ? labels.liveModeTitle : labels.demoModeTitle}
-                </div>
-                <div className="text-xs font-medium text-slate-600 truncate">
-                  {health.hasGeminiKey ? labels.liveModeSub : labels.demoModeSub}
-                </div>
-              </div>
-            </div>
-          )}
-
+        {/* Main Scrollable Body */}
+        <main className="flex-1 px-4 py-4 pb-32 space-y-4">
           {/* First-Launch DPDP Consent Bar */}
           {!dpdpConsentAccepted && (
             <div className="rounded-2xl border border-sky-200 bg-white p-4 space-y-3 text-slate-900 shadow-sm">
@@ -487,10 +514,7 @@ export default function App() {
               </div>
             </div>
           )}
-        </div>
 
-        {/* Main Scrollable Body */}
-        <main className="flex-1 px-4 py-4 pb-28 space-y-4 bg-sky-50/30">
           {safetyAlert && (
             <LockoutEscalation
               type={safetyAlert.type}
@@ -515,28 +539,56 @@ export default function App() {
             />
           )}
 
-          {loadingSamples ? (
-            <div className="rounded-2xl border border-sky-100 bg-white p-5 text-center text-sm font-semibold text-slate-600">
-              Loading prescriptions...
-            </div>
-          ) : samplesError ? (
-            <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm font-semibold text-amber-950">
-              {samplesError}
-            </div>
-          ) : (
-            <PrescriptionScan
-              prescriptions={prescriptions}
-              activePrescriptionId={activePrescriptionId}
-              health={health}
+          {/* Prominent Next Dose Hero Card */}
+          {activePrescription && !loadingSamples && (
+            <NextDoseHeroCard
+              prescription={activePrescription}
               language={language}
-              onSelectPrescription={handleSelectPrescription}
-              onNewPrescriptionScanned={handleNewPrescriptionScanned}
+              awaitingCaregiverConfirm={awaitingCaregiverConfirm}
+              loggingItemId={loggingItemId}
               onPlayAudio={handlePlayAudio}
+              onLogDose={handleLogDose}
             />
           )}
 
+          {/* Visual Daily Timeline (Morning, Lunch, Dinner) */}
+          {activePrescription && !loadingSamples && (
+            <DailyTimeline
+              prescription={activePrescription}
+              language={language}
+              onSelectSlot={handleTimelineSelect}
+            />
+          )}
+
+          {/* Prescription Selector & Photo Scan Section */}
+          <div ref={rxSectionRef} id="rx-section">
+            {loadingSamples ? (
+              <div className="rounded-2xl border border-sky-100 bg-white p-5 text-center text-sm font-semibold text-slate-600">
+                Loading prescriptions...
+              </div>
+            ) : samplesError ? (
+              <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm font-semibold text-amber-950">
+                {samplesError}
+              </div>
+            ) : (
+              <PrescriptionScan
+                prescriptions={prescriptions}
+                activePrescriptionId={activePrescriptionId}
+                health={health}
+                language={language}
+                onSelectPrescription={handleSelectPrescription}
+                onNewPrescriptionScanned={handleNewPrescriptionScanned}
+                onPlayAudio={handlePlayAudio}
+              />
+            )}
+          </div>
+
           {activePrescription && (
-            <section className="space-y-3.5 pt-1 animate-card-enter">
+            <section
+              ref={medsSectionRef}
+              id="all-meds-section"
+              className="space-y-3.5 pt-1 animate-card-enter"
+            >
               <div className="rounded-3xl bg-gradient-to-br from-sky-600 via-sky-600 to-sky-500 text-white p-4 shadow-md space-y-3">
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0 space-y-0.5">
@@ -639,9 +691,10 @@ export default function App() {
           )}
         </main>
 
-        {/* Sticky Bottom Kiosk Dock */}
-        <footer className="sticky bottom-0 z-20 bg-white/95 backdrop-blur border-t border-sky-100 px-4 py-3 shadow-[0_-4px_20px_rgba(14,165,233,0.08)]">
-          <div className="grid grid-cols-3 gap-2.5 items-stretch">
+        {/* Sticky 5-Slot Curved Voice Dock (4 Distinct Actions + Center Mic) */}
+        <footer className="sticky bottom-0 z-20 bg-white/95 backdrop-blur border-t border-sky-100 px-2 pt-2 pb-2.5 shadow-[0_-6px_24px_rgba(14,165,233,0.10)]">
+          <div className="grid grid-cols-5 gap-1 items-end">
+            {/* 1. Verify Strip */}
             <button
               type="button"
               disabled={!activePrescription}
@@ -651,37 +704,15 @@ export default function App() {
                 setCallOpen(false);
                 setStripOpen(true);
               }}
-              className="min-h-16 rounded-2xl bg-sky-50 hover:bg-sky-100 disabled:opacity-50 border border-sky-200 text-sky-900 px-2.5 py-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer disabled:cursor-not-allowed transition"
+              className="min-h-15 rounded-2xl hover:bg-sky-50 disabled:opacity-40 text-slate-700 px-1 py-1.5 flex flex-col items-center justify-center gap-1 cursor-pointer disabled:cursor-not-allowed transition"
             >
               <ScanLine className="w-5 h-5 text-sky-600" />
-              <span className="text-xs font-bold leading-snug text-center">
+              <span className="text-[11px] font-bold leading-tight text-center line-clamp-1">
                 {labels.dockVerifyStrip}
               </span>
-              <span className="text-xs font-medium text-sky-700">
-                {labels.dockVerifyStripSub}
-              </span>
             </button>
 
-            <button
-              type="button"
-              disabled={!activePrescription}
-              onClick={() => {
-                stopCurrentAudio();
-                setStripOpen(false);
-                setCallOpen(false);
-                setVoiceOpen(true);
-              }}
-              className="min-h-18 -mt-2 rounded-2xl bg-sky-600 hover:bg-sky-700 active:scale-95 disabled:opacity-50 border-2 border-white text-white px-2.5 py-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer disabled:cursor-not-allowed shadow-lg shadow-sky-600/30 animate-mic-ripple transition"
-            >
-              <Mic className="w-5 h-5 text-white" />
-              <span className="text-xs font-bold leading-snug text-center">
-                {labels.dockSpeak}
-              </span>
-              <span className="text-xs font-medium text-sky-100">
-                {labels.dockSpeakSub}
-              </span>
-            </button>
-
+            {/* 2. Meal Call */}
             <button
               type="button"
               disabled={!activePrescription}
@@ -691,14 +722,72 @@ export default function App() {
                 setStripOpen(false);
                 setCallOpen(true);
               }}
-              className="min-h-16 rounded-2xl bg-white hover:bg-sky-50 disabled:opacity-50 border border-sky-200 text-sky-900 px-2.5 py-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer disabled:cursor-not-allowed transition"
+              className="min-h-15 rounded-2xl hover:bg-sky-50 disabled:opacity-40 text-slate-700 px-1 py-1.5 flex flex-col items-center justify-center gap-1 cursor-pointer disabled:cursor-not-allowed transition"
             >
               <PhoneCall className="w-5 h-5 text-sky-600" />
-              <span className="text-xs font-bold leading-snug text-center">
+              <span className="text-[11px] font-bold leading-tight text-center line-clamp-1">
                 {labels.dockMealCall}
               </span>
-              <span className="text-xs font-medium text-sky-700">
-                {labels.dockMealCallSub}
+            </button>
+
+            {/* 3. Center Hero Mic: Tap to Speak */}
+            <button
+              type="button"
+              disabled={!activePrescription}
+              onClick={() => {
+                stopCurrentAudio();
+                setStripOpen(false);
+                setCallOpen(false);
+                setVoiceOpen(true);
+              }}
+              className="-mt-6 min-h-18 rounded-3xl bg-gradient-to-b from-sky-500 to-sky-700 hover:from-sky-600 hover:to-sky-800 active:scale-95 disabled:opacity-50 border-4 border-white text-white px-1.5 py-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer disabled:cursor-not-allowed shadow-lg shadow-sky-600/35 animate-mic-ripple transition"
+              aria-label={labels.dockSpeak}
+            >
+              <div className="flex items-center gap-1">
+                <span className="w-0.5 h-2.5 bg-sky-200 rounded-full" />
+                <Mic className="w-6 h-6 text-white" />
+                <span className="w-0.5 h-2.5 bg-sky-200 rounded-full" />
+              </div>
+              <span className="text-[10px] font-extrabold leading-tight text-center">
+                {labels.dockSpeak}
+              </span>
+            </button>
+
+            {/* 4. Scan / Rx */}
+            <button
+              type="button"
+              onClick={() => {
+                rxSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}
+              className="min-h-15 rounded-2xl hover:bg-sky-50 text-slate-700 px-1 py-1.5 flex flex-col items-center justify-center gap-1 cursor-pointer transition"
+            >
+              <Camera className="w-5 h-5 text-sky-600" />
+              <span className="text-[11px] font-bold leading-tight text-center line-clamp-1">
+                {labels.dockScanRx}
+              </span>
+            </button>
+
+            {/* 5. Caregiver Log */}
+            <button
+              type="button"
+              onClick={() => {
+                if (activePrescriptionId) {
+                  loadAuditForPrescription(activePrescriptionId);
+                }
+                setAuditOpen(true);
+              }}
+              className="min-h-15 rounded-2xl hover:bg-sky-50 text-slate-700 px-1 py-1.5 flex flex-col items-center justify-center gap-1 cursor-pointer transition relative"
+            >
+              <div className="relative">
+                <ClipboardList className="w-5 h-5 text-sky-600" />
+                {auditEvents.length > 0 && (
+                  <span className="absolute -top-1.5 -right-2 min-w-4 h-4 px-1 rounded-full bg-sky-600 text-white text-[10px] font-bold flex items-center justify-center">
+                    {auditEvents.length}
+                  </span>
+                )}
+              </div>
+              <span className="text-[11px] font-bold leading-tight text-center line-clamp-1">
+                {labels.dockCaregiverLog}
               </span>
             </button>
           </div>

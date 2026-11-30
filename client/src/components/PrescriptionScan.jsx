@@ -318,84 +318,28 @@ export default function PrescriptionScan({
     }
   }
 
+  const isTe = String(language).startsWith('te');
+  const isEn = String(language).startsWith('en');
+
   return (
-    <section className="space-y-3" aria-label="Prescriptions and Local Scan">
+    <section className="space-y-4" aria-label="Prescriptions and Local Scan">
       <div className="flex items-center justify-between gap-2">
         <div>
           <h2 className="text-base font-bold text-slate-900 leading-snug">
-            {labels.samplesHeading}
+            {isTe
+              ? 'మీ డాక్టర్ చీటీని ఇవ్వండి'
+              : isEn
+                ? 'Give Your Doctor Slip'
+                : 'अपनी डॉक्टर की पर्ची दें'}
           </h2>
-          <p className="text-xs font-medium text-slate-500">{labels.samplesSub}</p>
+          <p className="text-xs font-medium text-slate-500">
+            {isTe
+              ? 'ఫోటో తీయండి లేదా మందుల వివరాలు నమోదు చేయండి'
+              : isEn
+                ? 'Take a photo of your slip or enter medicines manually'
+                : 'पर्ची की फोटो लें या दवाइयों के नाम खुद लिखें'}
+          </p>
         </div>
-        <span className="text-xs font-bold bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full">
-          {prescriptions.length}
-        </span>
-      </div>
-
-      {/* One-Tap Prescription Switcher Cards */}
-      <div className="space-y-2.5">
-        {prescriptions.map((rx) => {
-          const isActive = rx.id === activePrescriptionId;
-          const isBusy = switchingKey && switchingKey === rx.sample_key;
-          const items = rx.regimen_items || [];
-          const hasRiskFlag = items.some((i) => i.status === 'NEEDS_VERIFICATION');
-
-          return (
-            <button
-              key={rx.id}
-              type="button"
-              onClick={() => handleSelectFixture(rx)}
-              disabled={Boolean(switchingKey)}
-              className={`animate-card-enter active:scale-[0.98] w-full min-h-18 rounded-2xl p-4 text-left flex items-center justify-between gap-3 transition cursor-pointer ${
-                isActive
-                  ? 'border-2 border-emerald-500 bg-emerald-50/80 shadow-sm'
-                  : 'border border-emerald-100 bg-white hover:border-emerald-300 shadow-sm'
-              }`}
-            >
-              <div className="flex items-center gap-3 min-w-0 flex-1">
-                <div
-                  className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 text-lg ${
-                    isActive
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                  }`}
-                >
-                  {isBusy ? (
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                  ) : (
-                    <span role="img" aria-hidden="true">🏥</span>
-                  )}
-                </div>
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  <div className="text-base font-bold text-slate-900 leading-snug truncate">
-                    {rx.clinic_name}
-                  </div>
-                  <div className="text-xs font-medium text-slate-600 truncate">
-                    {rx.label}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex flex-col items-end gap-1.5 shrink-0">
-                {isActive && (
-                  <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                    Active
-                  </span>
-                )}
-                <span
-                  className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
-                    hasRiskFlag
-                      ? 'bg-rose-50 text-rose-800 border border-rose-200'
-                      : 'bg-slate-100 text-slate-700'
-                  }`}
-                >
-                  {items.length} Meds
-                </span>
-              </div>
-            </button>
-          );
-        })}
       </div>
 
       {/* Upload Photo (DPDP Shield) OR Open Local Prescription Builder */}
@@ -673,6 +617,88 @@ export default function PrescriptionScan({
       {uploadError && (
         <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm font-semibold text-amber-950">
           {uploadError}
+        </div>
+      )}
+
+      {/* Optional Sample Demo Prescriptions (Unselected by default) */}
+      {prescriptions.length > 0 && (
+        <div className="pt-2 space-y-2.5 border-t border-emerald-100">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-slate-800 leading-snug">
+                {labels.samplesHeading}
+              </h3>
+              <p className="text-xs font-medium text-slate-500">{labels.samplesSub}</p>
+            </div>
+            <span className="text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+              {prescriptions.length}
+            </span>
+          </div>
+
+          <div className="space-y-2.5">
+            {prescriptions.map((rx) => {
+              const isActive = rx.id === activePrescriptionId;
+              const isBusy = switchingKey && switchingKey === rx.sample_key;
+              const items = rx.regimen_items || [];
+              const hasRiskFlag = items.some((i) => i.status === 'NEEDS_VERIFICATION');
+
+              return (
+                <button
+                  key={rx.id}
+                  type="button"
+                  onClick={() => handleSelectFixture(rx)}
+                  disabled={Boolean(switchingKey)}
+                  className={`animate-card-enter active:scale-[0.98] w-full min-h-18 rounded-2xl p-4 text-left flex items-center justify-between gap-3 transition cursor-pointer ${
+                    isActive
+                      ? 'border-2 border-emerald-500 bg-emerald-50/80 shadow-sm'
+                      : 'border border-emerald-100 bg-white hover:border-emerald-300 shadow-sm'
+                  }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <div
+                      className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 text-lg ${
+                        isActive
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      }`}
+                    >
+                      {isBusy ? (
+                        <Loader2 className="w-5 h-5 animate-spin" />
+                      ) : (
+                        <span role="img" aria-hidden="true">🏥</span>
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="text-base font-bold text-slate-900 leading-snug truncate">
+                        {rx.clinic_name}
+                      </div>
+                      <div className="text-xs font-medium text-slate-600 truncate">
+                        {rx.label}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col items-end gap-1.5 shrink-0">
+                    {isActive && (
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                        Active
+                      </span>
+                    )}
+                    <span
+                      className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
+                        hasRiskFlag
+                          ? 'bg-rose-50 text-rose-800 border border-rose-200'
+                          : 'bg-slate-100 text-slate-700'
+                      }`}
+                    >
+                      {items.length} Meds
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
     </section>

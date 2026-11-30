@@ -153,9 +153,6 @@ export default function App() {
         const list = await fetchSamplePrescriptions();
         if (active) {
           setPrescriptions(list);
-          if (list.length > 0) {
-            setActivePrescriptionId(list[0].id);
-          }
           setSamplesError('');
         }
       } catch (err) {
@@ -532,6 +529,29 @@ export default function App() {
             />
           )}
 
+          {/* Empty State when no doctor slip is selected */}
+          {!activePrescription && !loadingSamples && !samplesError && (
+            <div className="rounded-3xl border-2 border-dashed border-emerald-300 bg-white p-5 shadow-sm text-center space-y-2.5 animate-card-enter">
+              <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center">
+                <Camera className="w-7 h-7 text-emerald-600" />
+              </div>
+              <h2 className="text-lg font-extrabold text-slate-900 leading-snug">
+                {String(language).startsWith('te')
+                  ? 'డాక్టర్ చీటీ ఇంకా ఎంచుకోలేదు'
+                  : String(language).startsWith('en')
+                    ? 'No Doctor Slip Selected'
+                    : 'कोई डॉक्टर पर्ची चुनी नहीं गई है'}
+              </h2>
+              <p className="text-sm font-medium text-slate-600 leading-relaxed max-w-[340px] mx-auto">
+                {String(language).startsWith('te')
+                  ? 'మీ మందుల సమయం చూడటానికి కింద డాక్టర్ చీటీ ఫోటో తీయండి లేదా వివరాలు నమోదు చేయండి.'
+                  : String(language).startsWith('en')
+                    ? 'Upload or take a photo of your doctor slip below, or enter medicines manually to start.'
+                    : 'दवाइयों का समय देखने के लिए नीचे डॉक्टर की पर्ची की फोटो अपलोड करें या दवाइयां लिखें।'}
+              </p>
+            </div>
+          )}
+
           {/* Prominent Next Dose Hero Card */}
           {activePrescription && !loadingSamples && (
             <NextDoseHeroCard
@@ -602,13 +622,30 @@ export default function App() {
                     )}
                   </div>
 
-                  <div className="rounded-2xl bg-white/15 border border-white/25 px-3.5 py-2 text-center shrink-0">
-                    <div className="text-xl font-bold leading-none text-white">
-                      {pendingCount}
+                  <div className="flex items-center gap-2 shrink-0">
+                    <div className="rounded-2xl bg-white/15 border border-white/25 px-3.5 py-2 text-center">
+                      <div className="text-xl font-bold leading-none text-white">
+                        {pendingCount}
+                      </div>
+                      <div className="text-xs font-medium text-emerald-100 mt-1">
+                        {labels.pendingDosesSub}
+                      </div>
                     </div>
-                    <div className="text-xs font-medium text-emerald-100 mt-1">
-                      {labels.pendingDosesSub}
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        stopCurrentAudio();
+                        setActivePrescriptionId(null);
+                        setSafetyAlert(null);
+                      }}
+                      className="min-h-10 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 px-2.5 py-1.5 text-xs font-bold text-white cursor-pointer transition"
+                    >
+                      {String(language).startsWith('te')
+                        ? 'మార్చు'
+                        : String(language).startsWith('en')
+                          ? 'Clear'
+                          : 'बदलें'}
+                    </button>
                   </div>
                 </div>
 

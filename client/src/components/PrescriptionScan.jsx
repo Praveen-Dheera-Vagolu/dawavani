@@ -327,7 +327,7 @@ export default function PrescriptionScan({
           </h2>
           <p className="text-xs font-medium text-slate-500">{labels.samplesSub}</p>
         </div>
-        <span className="text-xs font-bold bg-sky-100 text-sky-800 px-2.5 py-1 rounded-full">
+        <span className="text-xs font-bold bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full">
           {prescriptions.length}
         </span>
       </div>
@@ -348,16 +348,16 @@ export default function PrescriptionScan({
               disabled={Boolean(switchingKey)}
               className={`animate-card-enter active:scale-[0.98] w-full min-h-18 rounded-2xl p-4 text-left flex items-center justify-between gap-3 transition cursor-pointer ${
                 isActive
-                  ? 'border-2 border-sky-500 bg-sky-50/80 shadow-sm'
-                  : 'border border-sky-100 bg-white hover:border-sky-300 shadow-sm'
+                  ? 'border-2 border-emerald-500 bg-emerald-50/80 shadow-sm'
+                  : 'border border-emerald-100 bg-white hover:border-emerald-300 shadow-sm'
               }`}
             >
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <div
                   className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 text-lg ${
                     isActive
-                      ? 'bg-sky-600 text-white'
-                      : 'bg-sky-50 text-sky-700 border border-sky-200'
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                   }`}
                 >
                   {isBusy ? (
@@ -378,8 +378,8 @@ export default function PrescriptionScan({
 
               <div className="flex flex-col items-end gap-1.5 shrink-0">
                 {isActive && (
-                  <span className="inline-flex items-center gap-1 text-xs font-bold text-sky-800 bg-sky-100 px-2.5 py-0.5 rounded-full">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-sky-600" />
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                     Active
                   </span>
                 )}
@@ -412,9 +412,9 @@ export default function PrescriptionScan({
           />
           <label
             htmlFor="rx-photo-upload"
-            className="w-full min-h-16 rounded-2xl border-2 border-dashed border-sky-400 bg-white hover:bg-sky-50 px-3 py-3 flex flex-col items-center justify-center gap-1 cursor-pointer transition shadow-sm text-center"
+            className="w-full min-h-16 rounded-2xl border-2 border-dashed border-emerald-400 bg-white hover:bg-emerald-50 px-3 py-3 flex flex-col items-center justify-center gap-1 cursor-pointer transition shadow-sm text-center"
           >
-            <Camera className="w-5 h-5 text-sky-600" />
+            <Camera className="w-5 h-5 text-emerald-600" />
             <span className="text-xs font-bold text-slate-900 leading-snug">
               {labels.uploadBtn || 'Scan Rx Photo'}
             </span>
@@ -430,9 +430,9 @@ export default function PrescriptionScan({
               return next;
             });
           }}
-          className="w-full min-h-16 rounded-2xl border border-sky-200 bg-sky-50 hover:bg-sky-100 px-3 py-3 flex flex-col items-center justify-center gap-1 cursor-pointer transition shadow-sm text-center"
+          className="w-full min-h-16 rounded-2xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 px-3 py-3 flex flex-col items-center justify-center gap-1 cursor-pointer transition shadow-sm text-center"
         >
-          <FilePlus2 className="w-5 h-5 text-sky-600" />
+          <FilePlus2 className="w-5 h-5 text-emerald-600" />
           <span className="text-xs font-bold text-slate-900 leading-snug">
             Enter Slip Manually
           </span>
@@ -441,13 +441,13 @@ export default function PrescriptionScan({
 
       {/* Dynamic Gemini Photo Scanner + Optional Manual Builder */}
       {builderOpen && (
-        <div className="rounded-2xl border border-sky-200 bg-white p-4 space-y-3 shadow-sm">
+        <div className="rounded-2xl border border-emerald-200 bg-white p-4 space-y-3 shadow-sm">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
               {hasPreviewImage ? (
-                <Sparkles className="w-5 h-5 text-sky-600 shrink-0" />
+                <Sparkles className="w-5 h-5 text-emerald-600 shrink-0" />
               ) : (
-                <ShieldCheck className="w-5 h-5 text-sky-600 shrink-0" />
+                <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
               )}
               <span>
                 {hasPreviewImage
@@ -458,7 +458,7 @@ export default function PrescriptionScan({
             <button
               type="button"
               onClick={clearBuilder}
-              className="p-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-slate-700 cursor-pointer"
+              className="p-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-slate-700 cursor-pointer"
               aria-label="Close prescription builder"
             >
               <X className="w-5 h-5" />
@@ -469,14 +469,14 @@ export default function PrescriptionScan({
             <div className="space-y-2.5">
               <canvas
                 ref={canvasRef}
-                className="w-full rounded-xl border border-sky-100 bg-slate-50 max-h-56 object-contain"
+                className="w-full rounded-xl border border-emerald-100 bg-slate-50 max-h-56 object-contain"
               />
-              <label className="flex items-start gap-3 p-3 rounded-xl bg-sky-50/70 border border-sky-200 cursor-pointer">
+              <label className="flex items-start gap-3 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={maskHeader}
                   onChange={(e) => setMaskHeader(e.target.checked)}
-                  className="w-5 h-5 mt-0.5 accent-sky-600 shrink-0"
+                  className="w-5 h-5 mt-0.5 accent-emerald-600 shrink-0"
                 />
                 <div className="space-y-0.5">
                   <div className="text-sm font-bold text-slate-900">
@@ -492,12 +492,12 @@ export default function PrescriptionScan({
                 type="button"
                 onClick={handleScanWithGemini}
                 disabled={scanning}
-                className="w-full min-h-16 rounded-2xl bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white px-4 py-3 flex items-center justify-center gap-3 cursor-pointer shadow-sm transition"
+                className="w-full min-h-16 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white px-4 py-3 flex items-center justify-center gap-3 cursor-pointer shadow-sm transition"
               >
                 {scanning ? (
                   <Loader2 className="w-5 h-5 animate-spin" />
                 ) : (
-                  <Sparkles className="w-5 h-5 text-sky-100" />
+                  <Sparkles className="w-5 h-5 text-emerald-100" />
                 )}
                 <div className="text-left">
                   <div className="text-base font-bold leading-snug">
@@ -505,7 +505,7 @@ export default function PrescriptionScan({
                       ? 'Reading Doctor Prescription...'
                       : labels.confirmScanBtn || 'Read Prescription Photo'}
                   </div>
-                  <div className="text-xs font-medium text-sky-100">
+                  <div className="text-xs font-medium text-emerald-100">
                     {labels.confirmScanSub}
                   </div>
                 </div>
@@ -514,7 +514,7 @@ export default function PrescriptionScan({
               <button
                 type="button"
                 onClick={() => setShowManualForm((prev) => !prev)}
-                className="w-full text-xs font-bold text-sky-700 hover:text-sky-900 py-1 cursor-pointer"
+                className="w-full text-xs font-bold text-emerald-700 hover:text-emerald-900 py-1 cursor-pointer"
               >
                 {showManualForm
                   ? 'Hide Manual Entry Form'
@@ -533,14 +533,14 @@ export default function PrescriptionScan({
               value={clinicName}
               onChange={(e) => setClinicName(e.target.value)}
               placeholder="Clinic Name"
-              className="min-h-11 rounded-xl border border-sky-200 px-3 text-xs font-semibold text-slate-900 focus:outline-none focus:border-sky-500"
+              className="min-h-11 rounded-xl border border-emerald-200 px-3 text-xs font-semibold text-slate-900 focus:outline-none focus:border-emerald-500"
             />
             <input
               type="text"
               value={clinicPhone}
               onChange={(e) => setClinicPhone(e.target.value)}
               placeholder="Clinic Phone"
-              className="min-h-11 rounded-xl border border-sky-200 px-3 text-xs font-semibold text-slate-900 focus:outline-none focus:border-sky-500"
+              className="min-h-11 rounded-xl border border-emerald-200 px-3 text-xs font-semibold text-slate-900 focus:outline-none focus:border-emerald-500"
             />
           </div>
 
@@ -555,7 +555,7 @@ export default function PrescriptionScan({
                   key={preset.brand_name}
                   type="button"
                   onClick={() => handleAddPreset(preset)}
-                  className="text-xs font-bold bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 px-2.5 py-1.5 rounded-full cursor-pointer"
+                  className="text-xs font-bold bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 px-2.5 py-1.5 rounded-full cursor-pointer"
                 >
                   + {preset.brand_name}
                 </button>
@@ -564,21 +564,21 @@ export default function PrescriptionScan({
           </div>
 
           {/* Custom Medicine Mini-Form */}
-          <div className="rounded-xl bg-sky-50/50 border border-sky-100 p-3 space-y-2">
+          <div className="rounded-xl bg-emerald-50/50 border border-emerald-100 p-3 space-y-2">
             <div className="grid grid-cols-2 gap-2">
               <input
                 type="text"
                 value={customBrand}
                 onChange={(e) => setCustomBrand(e.target.value)}
                 placeholder="Brand (e.g. Tab Dolo)"
-                className="min-h-10 rounded-lg border border-sky-200 bg-white px-2.5 text-xs font-medium text-slate-900"
+                className="min-h-10 rounded-lg border border-emerald-200 bg-white px-2.5 text-xs font-medium text-slate-900"
               />
               <input
                 type="text"
                 value={customSalt}
                 onChange={(e) => setCustomSalt(e.target.value)}
                 placeholder="Salt (e.g. paracetamol)"
-                className="min-h-10 rounded-lg border border-sky-200 bg-white px-2.5 text-xs font-medium text-slate-900"
+                className="min-h-10 rounded-lg border border-emerald-200 bg-white px-2.5 text-xs font-medium text-slate-900"
               />
             </div>
             <div className="grid grid-cols-3 gap-2">
@@ -587,12 +587,12 @@ export default function PrescriptionScan({
                 value={customStrength}
                 onChange={(e) => setCustomStrength(e.target.value)}
                 placeholder="650mg"
-                className="min-h-10 rounded-lg border border-sky-200 bg-white px-2.5 text-xs font-medium text-slate-900"
+                className="min-h-10 rounded-lg border border-emerald-200 bg-white px-2.5 text-xs font-medium text-slate-900"
               />
               <select
                 value={customFreq}
                 onChange={(e) => setCustomFreq(e.target.value)}
-                className="min-h-10 rounded-lg border border-sky-200 bg-white px-2 text-xs font-medium text-slate-900"
+                className="min-h-10 rounded-lg border border-emerald-200 bg-white px-2 text-xs font-medium text-slate-900"
               >
                 <option value="">Timing Omitted</option>
                 <option value="1-0-0">1-0-0 (Morning)</option>
@@ -603,7 +603,7 @@ export default function PrescriptionScan({
               <select
                 value={customClarity}
                 onChange={(e) => setCustomClarity(e.target.value)}
-                className="min-h-10 rounded-lg border border-sky-200 bg-white px-2 text-xs font-medium text-slate-900"
+                className="min-h-10 rounded-lg border border-emerald-200 bg-white px-2 text-xs font-medium text-slate-900"
               >
                 <option value="95">Clear (95%)</option>
                 <option value="88">LASA Check (88%)</option>
@@ -613,7 +613,7 @@ export default function PrescriptionScan({
             <button
               type="button"
               onClick={handleAddCustomMedicine}
-              className="w-full min-h-10 rounded-xl bg-white hover:bg-sky-50 border border-sky-300 text-sky-900 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full min-h-10 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Add Custom Medicine</span>
@@ -625,7 +625,7 @@ export default function PrescriptionScan({
             {draftItems.map((item, idx) => (
               <div
                 key={`${item.brand_name}-${idx}`}
-                className="rounded-xl border border-sky-100 bg-white px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                className="rounded-xl border border-emerald-100 bg-white px-3 py-2 flex items-center justify-between gap-2 text-xs"
               >
                 <div className="min-w-0">
                   <span className="font-bold text-slate-900">{item.brand_name}</span>{' '}
@@ -649,18 +649,18 @@ export default function PrescriptionScan({
             type="button"
             onClick={handleConfirmLocalSave}
             disabled={scanning}
-            className="w-full min-h-16 rounded-2xl bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white px-4 py-3 flex items-center justify-center gap-3 cursor-pointer shadow-sm transition"
+            className="w-full min-h-16 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white px-4 py-3 flex items-center justify-center gap-3 cursor-pointer shadow-sm transition"
           >
             {scanning ? (
               <Loader2 className="w-5 h-5 animate-spin" />
             ) : (
-              <ShieldCheck className="w-5 h-5 text-sky-100" />
+              <ShieldCheck className="w-5 h-5 text-emerald-100" />
             )}
                 <div className="text-left">
                   <div className="text-base font-bold leading-snug">
                     Save & Evaluate Manually
                   </div>
-                  <div className="text-xs font-medium text-sky-100">
+                  <div className="text-xs font-medium text-emerald-100">
                     Runs 4 Clinical Safety Gates locally
                   </div>
                 </div>

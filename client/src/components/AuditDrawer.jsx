@@ -7,7 +7,7 @@ const EVENT_BADGES = {
   STRIP_MISMATCH: 'bg-amber-50 text-amber-900 border-amber-300',
   SIDE_EFFECT_ESCALATION: 'bg-red-50 text-red-800 border-red-200',
   NOISE_RETRY: 'bg-slate-100 text-slate-700 border-slate-200',
-  SAMPLE_SEEDED: 'bg-sky-50 text-sky-800 border-sky-200',
+  SAMPLE_SEEDED: 'bg-emerald-50 text-emerald-800 border-emerald-200',
 };
 
 function formatEventDetails(details) {
@@ -60,12 +60,12 @@ export default function AuditDrawer({
       aria-modal="true"
       aria-label="Caregiver Audit Log"
     >
-      <div className="w-full max-w-[430px] bg-white h-full flex flex-col shadow-2xl border-x border-sky-100">
+      <div className="w-full max-w-[430px] bg-white h-full flex flex-col shadow-2xl border-x border-emerald-100">
         {/* Drawer Header */}
-        <div className="bg-white border-b border-sky-100 px-4 py-4 flex items-center justify-between gap-3">
+        <div className="bg-white border-b border-emerald-100 px-4 py-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center shrink-0">
-              <ClipboardList className="w-5 h-5 text-sky-600" />
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0">
+              <ClipboardList className="w-5 h-5 text-emerald-600" />
             </div>
             <div>
               <h2 className="text-lg font-bold text-slate-900 leading-snug">
@@ -78,7 +78,7 @@ export default function AuditDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-slate-700 cursor-pointer"
+            className="p-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-slate-700 cursor-pointer"
             aria-label="Close audit drawer"
           >
             <X className="w-5 h-5" />
@@ -86,7 +86,7 @@ export default function AuditDrawer({
         </div>
 
         {/* Summary Strip */}
-        <div className="p-4 bg-sky-50/40 border-b border-sky-100 space-y-3">
+        <div className="p-4 bg-emerald-50/40 border-b border-emerald-100 space-y-3">
           <div className="text-sm font-bold text-slate-900">
             {prescription ? `${prescription.clinic_name} — ${prescription.label}` : 'No Prescription'}
           </div>
@@ -97,9 +97,9 @@ export default function AuditDrawer({
                 {loggedCount}
               </div>
             </div>
-            <div className="rounded-2xl bg-white border border-sky-200 p-3.5 shadow-sm">
-              <div className="text-xs font-semibold text-sky-800">Pending Safe Doses</div>
-              <div className="text-xl font-bold text-sky-950 mt-0.5">
+            <div className="rounded-2xl bg-white border border-emerald-200 p-3.5 shadow-sm">
+              <div className="text-xs font-semibold text-emerald-800">Pending Safe Doses</div>
+              <div className="text-xl font-bold text-emerald-950 mt-0.5">
                 {pendingCount}
               </div>
             </div>
@@ -110,11 +110,11 @@ export default function AuditDrawer({
         <div className="flex-1 overflow-y-auto p-4 space-y-2.5 bg-white">
           {loading ? (
             <div className="py-8 flex items-center justify-center gap-2 text-sm font-semibold text-slate-500">
-              <Loader2 className="w-5 h-5 animate-spin text-sky-600" />
+              <Loader2 className="w-5 h-5 animate-spin text-emerald-600" />
               <span>Loading audit events...</span>
             </div>
           ) : newestFirstEvents.length === 0 ? (
-            <div className="rounded-2xl border border-sky-100 bg-sky-50/40 p-5 text-center text-sm font-semibold text-slate-600">
+            <div className="rounded-2xl border border-emerald-100 bg-emerald-50/40 p-5 text-center text-sm font-semibold text-slate-600">
               No safety or audit events logged yet for this prescription.
             </div>
           ) : (
@@ -127,7 +127,7 @@ export default function AuditDrawer({
               return (
                 <div
                   key={ev.id}
-                  className="rounded-2xl border border-sky-100 bg-white p-3.5 space-y-1.5 shadow-sm"
+                  className="rounded-2xl border border-emerald-100 bg-white p-3.5 space-y-1.5 shadow-sm"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span
@@ -151,12 +151,12 @@ export default function AuditDrawer({
         </div>
 
         {/* Reset Footer */}
-        <div className="p-4 bg-white border-t border-sky-100">
+        <div className="p-4 bg-white border-t border-emerald-100">
           <button
             type="button"
             disabled={!prescription || resetting}
             onClick={() => prescription && onReset(prescription.id)}
-            className="w-full min-h-14 rounded-2xl bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white px-4 py-3 flex items-center justify-center gap-2.5 cursor-pointer shadow-sm transition"
+            className="w-full min-h-14 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white px-4 py-3 flex items-center justify-center gap-2.5 cursor-pointer shadow-sm transition"
           >
             {resetting ? (
               <Loader2 className="w-5 h-5 animate-spin" />
@@ -167,7 +167,7 @@ export default function AuditDrawer({
               <div className="text-sm font-bold leading-snug">
                 {labels.resetBtn}
               </div>
-              <div className="text-xs font-medium text-sky-100">
+              <div className="text-xs font-medium text-emerald-100">
                 {labels.resetBtnSub}
               </div>
             </div>

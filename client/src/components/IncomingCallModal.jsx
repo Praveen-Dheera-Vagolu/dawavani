@@ -240,10 +240,10 @@ export default function IncomingCallModal({
       aria-modal="true"
       aria-label="Proactive Meal-Time Call Simulator"
     >
-      <div className="w-full max-w-[400px] rounded-3xl bg-white text-slate-900 border border-sky-200 shadow-2xl p-5 space-y-4">
+      <div className="w-full max-w-[400px] rounded-3xl bg-white text-slate-900 border border-emerald-200 shadow-2xl p-5 space-y-4">
         {/* Caller Header */}
         <div className="flex flex-col items-center text-center space-y-2.5 pt-1">
-          <div className="w-16 h-16 rounded-full bg-sky-600 ring-4 ring-sky-100 flex items-center justify-center animate-pulse shadow-md">
+          <div className="w-16 h-16 rounded-full bg-emerald-600 ring-4 ring-emerald-100 flex items-center justify-center animate-pulse shadow-md">
             <PhoneCall className="w-7 h-7 text-white" />
           </div>
           <div className="space-y-0.5">
@@ -255,7 +255,7 @@ export default function IncomingCallModal({
         </div>
 
         {/* Greeting Card */}
-        <div className="rounded-2xl bg-sky-50 border border-sky-200 p-4 space-y-2.5">
+        <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 space-y-2.5">
           <p className="text-base font-semibold leading-relaxed text-slate-900">
             {greetingText}
           </p>
@@ -268,7 +268,7 @@ export default function IncomingCallModal({
               }
               onPlayAudio({ spokenText: greetingText, language });
             }}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700 hover:underline cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:underline cursor-pointer"
           >
             <Volume2 className="w-4 h-4" />
             <span>Replay Greeting</span>
@@ -277,14 +277,14 @@ export default function IncomingCallModal({
 
         {/* Next Pending Medicine Card */}
         {nextItem && mealMeta && (
-          <div className="rounded-2xl bg-white border border-sky-200 p-3.5 space-y-1 shadow-sm">
+          <div className="rounded-2xl bg-white border border-emerald-200 p-3.5 space-y-1 shadow-sm">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 font-bold text-base text-slate-900">
-                <Pill className="w-5 h-5 text-sky-600 shrink-0" />
+                <Pill className="w-5 h-5 text-emerald-600 shrink-0" />
                 <span>{nextItem.brand_name}</span>
               </div>
               {nextItem.strength && (
-                <span className="text-xs font-semibold bg-sky-50 text-sky-800 border border-sky-200 px-2.5 py-0.5 rounded-full">
+                <span className="text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 rounded-full">
                   {nextItem.strength}
                 </span>
               )}
@@ -307,7 +307,7 @@ export default function IncomingCallModal({
         )}
 
         {heardText && (
-          <div className="rounded-xl bg-sky-50 border border-sky-200 px-3 py-2 text-xs font-semibold text-sky-900 text-center">
+          <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-semibold text-emerald-900 text-center">
             Heard: “{heardText}”
           </div>
         )}
@@ -347,7 +347,7 @@ export default function IncomingCallModal({
                 type="button"
                 disabled={isAwaitingCaregiverConfirm || logging || listeningConfirm}
                 onClick={handleListenForHaan}
-                className="w-full min-h-14 rounded-2xl bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white px-4 py-2.5 flex items-center justify-center gap-2.5 cursor-pointer shadow-sm transition"
+                className="w-full min-h-14 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white px-4 py-2.5 flex items-center justify-center gap-2.5 cursor-pointer shadow-sm transition"
               >
                 <Mic className="w-5 h-5" />
                 <div className="text-left">
@@ -356,7 +356,7 @@ export default function IncomingCallModal({
                       ? labels.callListeningConfirm
                       : labels.callSpeakConfirm}
                   </div>
-                  <div className="text-xs font-medium text-sky-100">
+                  <div className="text-xs font-medium text-emerald-100">
                     {labels.callSpeakConfirmSub}
                   </div>
                 </div>

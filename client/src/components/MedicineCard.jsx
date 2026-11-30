@@ -54,8 +54,8 @@ function getMealSceneMeta(mealWindow, langKey) {
             : langKey === 'en'
               ? 'After Breakfast'
               : 'नाश्ते के बाद',
-        bannerClasses: 'bg-gradient-to-r from-sky-50 to-cyan-50 border-sky-200 text-slate-900',
-        badgeClasses: 'bg-sky-100 text-sky-800',
+        bannerClasses: 'bg-gradient-to-r from-emerald-50 to-cyan-50 border-emerald-200 text-slate-900',
+        badgeClasses: 'bg-emerald-100 text-emerald-800',
       };
     case 'AFTER_DOPAHAR':
       return {
@@ -79,15 +79,15 @@ function getMealSceneMeta(mealWindow, langKey) {
             : langKey === 'en'
               ? 'Night / Bedtime'
               : 'रात सोने से पहले',
-        bannerClasses: 'bg-gradient-to-r from-indigo-50 to-sky-50 border-indigo-200 text-slate-900',
+        bannerClasses: 'bg-gradient-to-r from-indigo-50 to-emerald-50 border-indigo-200 text-slate-900',
         badgeClasses: 'bg-indigo-100 text-indigo-800',
       };
     default:
       return {
         emoji: '💊',
         sceneHint: '',
-        bannerClasses: 'bg-sky-50/70 border-sky-200 text-slate-900',
-        badgeClasses: 'bg-sky-100 text-sky-700',
+        bannerClasses: 'bg-emerald-50/70 border-emerald-200 text-slate-900',
+        badgeClasses: 'bg-emerald-100 text-emerald-700',
       };
   }
 }
@@ -184,7 +184,7 @@ export default function MedicineCard({
     <article
       className={`animate-card-enter rounded-3xl border-2 p-4 space-y-3.5 shadow-sm transition-colors ${matchingLog
           ? 'border-emerald-300 bg-emerald-50/20'
-          : 'border-sky-100 bg-white'
+          : 'border-emerald-100 bg-white'
         }`}
     >
       {/* Top Row: Visual Pill Illustration + Brand + Giant Listen Button */}
@@ -197,7 +197,7 @@ export default function MedicineCard({
                 {item.brand_name}
               </h3>
               {item.strength && (
-                <span className="text-xs font-bold text-sky-800 bg-sky-50 px-2.5 py-0.5 rounded-full border border-sky-200">
+                <span className="text-xs font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
                   {item.strength}
                 </span>
               )}
@@ -232,13 +232,13 @@ export default function MedicineCard({
               language,
             })
           }
-          className="min-h-16 min-w-[88px] rounded-2xl bg-sky-600 hover:bg-sky-700 active:scale-95 text-white px-3 py-2 flex flex-col items-center justify-center gap-1 shrink-0 cursor-pointer shadow-sm transition"
+          className="min-h-16 min-w-[88px] rounded-2xl bg-white hover:bg-emerald-50 active:scale-95 border-2 border-emerald-600 text-emerald-800 px-3 py-2 flex flex-col items-center justify-center gap-1 shrink-0 cursor-pointer shadow-sm transition"
           aria-label={`Listen to instructions for ${item.brand_name}`}
         >
-          <Volume2 className="w-6 h-6 text-white" />
+          <Volume2 className="w-6 h-6 text-emerald-600" />
           <span className="text-xs font-bold leading-none">{labels.listen}</span>
           {!isEnglish && (
-            <span className="text-[11px] font-medium text-sky-100 leading-none">
+            <span className="text-[11px] font-medium text-emerald-600 leading-none">
               {labels.listenSub}
             </span>
           )}

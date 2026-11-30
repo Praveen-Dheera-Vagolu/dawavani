@@ -38,7 +38,7 @@ function getWindowDisplay(mealWindow, labels, langKey) {
       return {
         Icon: Coffee,
         time: labels.heroTimeMorningAfter,
-        badgeBg: 'bg-sky-100 text-sky-900 border-sky-200',
+        badgeBg: 'bg-emerald-100 text-emerald-900 border-emerald-200',
         mealLabel:
           langKey === 'te'
             ? MEAL_WINDOWS.AFTER_NASHTA.label_te
@@ -143,14 +143,14 @@ export default function NextDoseHeroCard({
         isBlocked
           ? 'border-rose-300 bg-gradient-to-br from-rose-50 via-white to-rose-50/60'
           : matchingLog
-            ? 'border-emerald-300 bg-gradient-to-br from-emerald-50/70 via-white to-sky-50/60'
-            : 'border-sky-300 bg-gradient-to-br from-white via-sky-50/50 to-emerald-50/30'
+            ? 'border-emerald-300 bg-gradient-to-br from-emerald-50/70 via-white to-emerald-50/60'
+            : 'border-emerald-300 bg-gradient-to-br from-white via-emerald-50/50 to-emerald-50/30'
       }`}
     >
       {/* Top Pill Row: Next Dose Heading + Time Badge */}
       <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-sky-900 bg-sky-100 border border-sky-200 px-3 py-1 rounded-full">
-          <MealIcon className="w-3.5 h-3.5 text-sky-700" />
+        <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-emerald-900 bg-emerald-100 border border-emerald-200 px-3 py-1 rounded-full">
+          <MealIcon className="w-3.5 h-3.5 text-emerald-700" />
           <span>{labels.heroHeading}</span>
         </span>
 
@@ -170,13 +170,13 @@ export default function NextDoseHeroCard({
               {heroItem.brand_name}
             </h2>
             {heroItem.strength && (
-              <span className="text-xs font-bold text-sky-800 bg-white border border-sky-200 px-2.5 py-0.5 rounded-full">
+              <span className="text-xs font-bold text-emerald-800 bg-white border border-emerald-200 px-2.5 py-0.5 rounded-full">
                 {heroItem.strength}
               </span>
             )}
           </div>
 
-          <div className="text-sm font-bold text-sky-900 leading-snug">
+          <div className="text-sm font-bold text-emerald-900 leading-snug">
             {win.mealLabel}
             {!isEnglish && (
               <span className="block text-xs font-medium text-slate-500">
@@ -208,10 +208,10 @@ export default function NextDoseHeroCard({
               language,
             })
           }
-          className="col-span-2 min-h-16 rounded-2xl bg-sky-600 hover:bg-sky-700 active:scale-95 text-white px-3 py-2 flex flex-col items-center justify-center gap-1 cursor-pointer shadow-sm transition"
+          className="col-span-2 min-h-16 rounded-2xl bg-white hover:bg-emerald-50 active:scale-95 border-2 border-emerald-600 text-emerald-800 px-3 py-2 flex flex-col items-center justify-center gap-1 cursor-pointer shadow-sm transition"
           aria-label={`Listen to ${heroItem.brand_name}`}
         >
-          <Volume2 className="w-6 h-6 text-white" />
+          <Volume2 className="w-6 h-6 text-emerald-600" />
           <span className="text-xs font-bold leading-none">{labels.listen}</span>
         </button>
 

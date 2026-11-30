@@ -154,11 +154,11 @@ export default function StripVerifierModal({
       aria-modal="true"
       aria-label="Blister Strip Salt Verifier"
     >
-      <div className="w-full max-w-[430px] max-h-[90vh] bg-white rounded-t-3xl shadow-2xl border-x border-t border-sky-200 flex flex-col overflow-hidden">
-        <div className="bg-white border-b border-sky-100 px-4 py-4 flex items-center justify-between gap-3">
+      <div className="w-full max-w-[430px] max-h-[90vh] bg-white rounded-t-3xl shadow-2xl border-x border-t border-emerald-200 flex flex-col overflow-hidden">
+        <div className="bg-white border-b border-emerald-100 px-4 py-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center shrink-0">
-              <ScanLine className="w-5 h-5 text-sky-600" />
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0">
+              <ScanLine className="w-5 h-5 text-emerald-600" />
             </div>
             <div className="min-w-0">
               <h2 className="text-lg font-bold text-slate-900 leading-snug truncate">
@@ -173,7 +173,7 @@ export default function StripVerifierModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-slate-700 cursor-pointer"
+            className="p-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-slate-700 cursor-pointer"
             aria-label="Close strip verifier"
           >
             <X className="w-5 h-5" />
@@ -262,7 +262,7 @@ export default function StripVerifierModal({
                   href={`tel:${cleanTel}`}
                   className="w-full min-h-14 rounded-xl bg-slate-900 hover:bg-slate-800 text-white px-4 py-2.5 font-bold text-sm flex items-center justify-center gap-2"
                 >
-                  <Phone className="w-5 h-5 text-sky-300" />
+                  <Phone className="w-5 h-5 text-emerald-300" />
                   <span>
                     {labels.callClinic}: {activePrescription.clinic_phone}
                   </span>
@@ -290,9 +290,9 @@ export default function StripVerifierModal({
             />
             <label
               htmlFor="strip-photo-upload"
-              className="w-full min-h-14 rounded-2xl border-2 border-dashed border-sky-400 bg-sky-50/70 hover:bg-sky-100 px-4 py-3 flex items-center justify-center gap-2.5 cursor-pointer transition text-sky-950 font-bold text-sm"
+              className="w-full min-h-14 rounded-2xl border-2 border-dashed border-emerald-400 bg-emerald-50/70 hover:bg-emerald-100 px-4 py-3 flex items-center justify-center gap-2.5 cursor-pointer transition text-emerald-950 font-bold text-sm"
             >
-              <Camera className="w-5 h-5 text-sky-600 shrink-0" />
+              <Camera className="w-5 h-5 text-emerald-600 shrink-0" />
               <span>{labels.stripUploadBtn || 'Scan Blister Strip Photo'}</span>
             </label>
           </div>
@@ -308,12 +308,12 @@ export default function StripVerifierModal({
                 value={foilInput}
                 onChange={(e) => setFoilInput(e.target.value)}
                 placeholder="e.g. Brufen 400 (Ibuprofen IP 400mg)"
-                className="flex-1 min-h-12 rounded-xl border border-sky-200 bg-white px-3.5 text-sm font-medium text-slate-900 focus:outline-none focus:border-sky-500"
+                className="flex-1 min-h-12 rounded-xl border border-emerald-200 bg-white px-3.5 text-sm font-medium text-slate-900 focus:outline-none focus:border-emerald-500"
               />
               <button
                 type="submit"
                 disabled={loading || !foilInput.trim()}
-                className="min-h-12 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white font-bold flex items-center justify-center cursor-pointer"
+                className="min-h-12 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold flex items-center justify-center cursor-pointer"
                 aria-label="Verify typed strip text"
               >
                 <Send className="w-5 h-5" />
@@ -333,7 +333,7 @@ export default function StripVerifierModal({
                   type="button"
                   disabled={loading || !activePrescription}
                   onClick={() => handleFixtureClick(fixture.key)}
-                  className="w-full min-h-16 rounded-2xl border border-sky-200 bg-white hover:border-sky-400 hover:bg-sky-50/70 px-4 py-3 text-left flex items-center justify-between gap-3 cursor-pointer disabled:opacity-50 transition"
+                  className="w-full min-h-16 rounded-2xl border border-emerald-200 bg-white hover:border-emerald-400 hover:bg-emerald-50/70 px-4 py-3 text-left flex items-center justify-between gap-3 cursor-pointer disabled:opacity-50 transition"
                 >
                   <div className="space-y-0.5">
                     <div className="text-base font-bold text-slate-900 leading-snug">
@@ -343,7 +343,7 @@ export default function StripVerifierModal({
                       {fixture.subtitle}
                     </div>
                   </div>
-                  {loading && <Loader2 className="w-5 h-5 animate-spin text-sky-600 shrink-0" />}
+                  {loading && <Loader2 className="w-5 h-5 animate-spin text-emerald-600 shrink-0" />}
                 </button>
               ))}
             </div>

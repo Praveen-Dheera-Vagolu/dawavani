@@ -20,7 +20,7 @@ export default function PillGraphic({ appearance = '', size = 'md' }) {
     stroke = '#db2777';
   } else if (lower.includes('blue')) {
     fillA = '#38bdf8';
-    fillB = '#bae6fd';
+    fillB = '#a7f3d0';
     stroke = '#0284c7';
   }
 
@@ -31,7 +31,7 @@ export default function PillGraphic({ appearance = '', size = 'md' }) {
 
   return (
     <div
-      className={`${boxSize} bg-white border border-sky-200 flex items-center justify-center shrink-0 shadow-xs`}
+      className={`${boxSize} bg-white border border-emerald-200 flex items-center justify-center shrink-0 shadow-xs`}
       title={appearance || 'Medicine pill'}
     >
       {isCapsule ? (

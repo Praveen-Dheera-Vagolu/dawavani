@@ -350,10 +350,10 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-100 via-sky-50/50 to-slate-100 flex justify-center">
-      <div className="w-full max-w-[430px] mx-auto min-h-screen bg-slate-50/70 shadow-[0_12px_40px_rgba(15,23,42,0.08)] border-x border-sky-100 flex flex-col relative">
+    <div className="min-h-screen bg-gradient-to-b from-emerald-50/60 via-white to-emerald-50/50 flex justify-center">
+      <div className="w-full max-w-[430px] mx-auto min-h-screen bg-white shadow-[0_12px_40px_rgba(16,185,129,0.10)] border-x border-emerald-100 flex flex-col relative">
         {/* Sticky Top Kiosk Header with Organic Sky/Mint Wave Accent */}
-        <header className="relative bg-white/95 backdrop-blur border-b border-sky-100 px-4 pt-4 pb-3 sticky top-0 z-30 overflow-hidden space-y-2.5">
+        <header className="relative bg-white/95 backdrop-blur border-b border-emerald-100 px-4 pt-4 pb-3 sticky top-0 z-30 overflow-hidden space-y-2.5">
           <svg
             viewBox="0 0 430 64"
             preserveAspectRatio="none"
@@ -366,8 +366,8 @@ export default function App() {
             />
             <defs>
               <linearGradient id="dawavaniHeaderWave" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#e0f2fe" />
-                <stop offset="55%" stopColor="#ecfeff" />
+                <stop offset="0%" stopColor="#d1fae5" />
+                <stop offset="55%" stopColor="#ecfdf5" />
                 <stop offset="100%" stopColor="#d1fae5" />
               </linearGradient>
             </defs>
@@ -375,7 +375,7 @@ export default function App() {
 
           <div className="relative z-10 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-10 h-10 rounded-2xl bg-sky-600 text-white shadow-sm flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-2xl bg-emerald-600 text-white shadow-sm flex items-center justify-center shrink-0">
                 <Pill className="w-5 h-5" />
               </div>
               <div className="min-w-0">
@@ -390,7 +390,7 @@ export default function App() {
 
             {/* Compact Segmented Language Switcher (EN | हिंदी | తెలుగు) */}
             <div
-              className="inline-flex items-center bg-white/90 border border-sky-200 p-1 rounded-2xl shadow-xs shrink-0"
+              className="inline-flex items-center bg-white/90 border border-emerald-200 p-1 rounded-2xl shadow-xs shrink-0"
               role="group"
               aria-label="Language switcher"
             >
@@ -399,8 +399,8 @@ export default function App() {
                 onClick={() => handleLanguageSwitch('en-IN')}
                 className={`min-h-9 px-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
                   language === 'en-IN'
-                    ? 'bg-sky-600 text-white shadow-xs'
-                    : 'text-slate-700 hover:bg-sky-50'
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'text-slate-700 hover:bg-emerald-50'
                 }`}
               >
                 EN
@@ -410,8 +410,8 @@ export default function App() {
                 onClick={() => handleLanguageSwitch('hi-IN')}
                 className={`min-h-9 px-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
                   language === 'hi-IN'
-                    ? 'bg-sky-600 text-white shadow-xs'
-                    : 'text-slate-700 hover:bg-sky-50'
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'text-slate-700 hover:bg-emerald-50'
                 }`}
               >
                 हिंदी
@@ -421,8 +421,8 @@ export default function App() {
                 onClick={() => handleLanguageSwitch('te-IN')}
                 className={`min-h-9 px-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
                   language === 'te-IN'
-                    ? 'bg-sky-600 text-white shadow-xs'
-                    : 'text-slate-700 hover:bg-sky-50'
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'text-slate-700 hover:bg-emerald-50'
                 }`}
               >
                 తెలుగు
@@ -439,7 +439,7 @@ export default function App() {
               </div>
             ) : (
               <div className="flex items-center gap-1.5 min-w-0">
-                <Sparkles className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                <Sparkles className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                 <div className="min-w-0 truncate text-xs font-bold text-slate-700">
                   {statusHeadline}
                   {statusSubline && (
@@ -469,10 +469,10 @@ export default function App() {
                   type="button"
                   disabled={resettingAudit}
                   onClick={() => handleResetPrescription(activePrescription.id)}
-                  className="px-2.5 py-1 rounded-full bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 text-[11px] font-bold flex items-center gap-1 cursor-pointer disabled:opacity-50 transition"
+                  className="px-2.5 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 text-[11px] font-bold flex items-center gap-1 cursor-pointer disabled:opacity-50 transition"
                   aria-label="Reset Today's Doses"
                 >
-                  <RotateCcw className={`w-3 h-3 text-sky-600 ${resettingAudit ? 'animate-spin' : ''}`} />
+                  <RotateCcw className={`w-3 h-3 text-emerald-600 ${resettingAudit ? 'animate-spin' : ''}`} />
                   <span>Reset</span>
                 </button>
               )}
@@ -484,9 +484,9 @@ export default function App() {
         <main className="flex-1 px-4 py-4 pb-32 space-y-4">
           {/* First-Launch DPDP Consent Bar */}
           {!dpdpConsentAccepted && (
-            <div className="rounded-2xl border border-sky-200 bg-white p-4 space-y-3 text-slate-900 shadow-sm">
+            <div className="rounded-2xl border border-emerald-200 bg-white p-4 space-y-3 text-slate-900 shadow-sm">
               <div className="flex items-start gap-3">
-                <ShieldCheck className="w-5 h-5 text-sky-600 shrink-0 mt-0.5" />
+                <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
                 <div className="space-y-0.5">
                   <p className="text-sm font-bold leading-snug">
                     {labels.dpdpBarText}
@@ -500,14 +500,14 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => handleAcceptDpdp({ speakFirst: true })}
-                  className="flex-1 min-h-12 rounded-xl bg-sky-600 hover:bg-sky-700 text-white px-3.5 py-2 text-xs font-bold cursor-pointer transition"
+                  className="flex-1 min-h-12 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 text-xs font-bold cursor-pointer transition"
                 >
                   {labels.dpdpListenAgree} ({labels.dpdpListenAgreeSub})
                 </button>
                 <button
                   type="button"
                   onClick={() => handleAcceptDpdp({ speakFirst: false })}
-                  className="min-h-12 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 px-4 py-2 text-xs font-bold cursor-pointer transition"
+                  className="min-h-12 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 px-4 py-2 text-xs font-bold cursor-pointer transition"
                 >
                   {labels.dpdpOk}
                 </button>
@@ -563,7 +563,7 @@ export default function App() {
           {/* Prescription Selector & Photo Scan Section */}
           <div ref={rxSectionRef} id="rx-section">
             {loadingSamples ? (
-              <div className="rounded-2xl border border-sky-100 bg-white p-5 text-center text-sm font-semibold text-slate-600">
+              <div className="rounded-2xl border border-emerald-100 bg-white p-5 text-center text-sm font-semibold text-slate-600">
                 Loading prescriptions...
               </div>
             ) : samplesError ? (
@@ -589,13 +589,13 @@ export default function App() {
               id="all-meds-section"
               className="space-y-3.5 pt-1 animate-card-enter"
             >
-              <div className="rounded-3xl bg-gradient-to-br from-sky-600 via-sky-600 to-sky-500 text-white p-4 shadow-md space-y-3">
+              <div className="rounded-3xl bg-gradient-to-br from-emerald-600 via-emerald-600 to-emerald-500 text-white p-4 shadow-md space-y-3">
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0 space-y-0.5">
                     <div className="text-lg font-bold leading-snug truncate">
                       🏥 {activePrescription.clinic_name}
                     </div>
-                    <div className="text-xs font-medium text-sky-100 truncate">
+                    <div className="text-xs font-medium text-emerald-100 truncate">
                       {activePrescription.label}
                     </div>
                     {activePrescription.clinic_phone && (
@@ -613,7 +613,7 @@ export default function App() {
                     <div className="text-xl font-bold leading-none text-white">
                       {pendingCount}
                     </div>
-                    <div className="text-xs font-medium text-sky-100 mt-1">
+                    <div className="text-xs font-medium text-emerald-100 mt-1">
                       {labels.pendingDosesSub}
                     </div>
                   </div>
@@ -627,9 +627,9 @@ export default function App() {
                       language,
                     })
                   }
-                  className="w-full min-h-14 rounded-2xl bg-white hover:bg-sky-50 active:scale-[0.98] text-sky-900 px-4 py-2.5 flex items-center justify-center gap-3 cursor-pointer shadow-sm transition"
+                  className="w-full min-h-14 rounded-2xl bg-white hover:bg-emerald-50 active:scale-[0.98] text-emerald-900 px-4 py-2.5 flex items-center justify-center gap-3 cursor-pointer shadow-sm transition"
                 >
-                  <Volume2 className="w-6 h-6 text-sky-600 shrink-0" />
+                  <Volume2 className="w-6 h-6 text-emerald-600 shrink-0" />
                   <div className="text-left">
                     <div className="text-sm font-bold leading-snug">
                       {labels.hearAllBtn}
@@ -642,9 +642,9 @@ export default function App() {
               </div>
 
               {awaitingCaregiverConfirm && (
-                <div className="rounded-2xl border border-sky-300 bg-sky-50 p-4 space-y-3 text-slate-900 shadow-sm">
+                <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-4 space-y-3 text-slate-900 shadow-sm">
                   <div className="flex items-start gap-3">
-                    <UserCheck className="w-6 h-6 text-sky-600 shrink-0 mt-0.5" />
+                    <UserCheck className="w-6 h-6 text-emerald-600 shrink-0 mt-0.5" />
                     <div className="space-y-0.5">
                       <h3 className="text-base font-bold leading-snug">
                         {labels.caregiverConfirmTitle}
@@ -660,12 +660,12 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleConfirmCaregiverSchedule}
-                    className="w-full min-h-16 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white px-4 py-3 flex flex-col items-center justify-center cursor-pointer shadow-sm transition"
+                    className="w-full min-h-16 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-3 flex flex-col items-center justify-center cursor-pointer shadow-sm transition"
                   >
                     <span className="text-base font-bold leading-snug">
                       {labels.caregiverConfirmBtn}
                     </span>
-                    <span className="text-xs font-medium text-sky-100">
+                    <span className="text-xs font-medium text-emerald-100">
                       {labels.caregiverConfirmBtnSub}
                     </span>
                   </button>
@@ -692,7 +692,7 @@ export default function App() {
         </main>
 
         {/* Sticky 5-Slot Curved Voice Dock (4 Distinct Actions + Center Mic) */}
-        <footer className="sticky bottom-0 z-20 bg-white/95 backdrop-blur border-t border-sky-100 px-2 pt-2 pb-2.5 shadow-[0_-6px_24px_rgba(14,165,233,0.10)]">
+        <footer className="sticky bottom-0 z-20 bg-white/95 backdrop-blur border-t border-emerald-100 px-2 pt-2 pb-2.5 shadow-[0_-6px_24px_rgba(16,185,129,0.10)]">
           <div className="grid grid-cols-5 gap-1 items-end">
             {/* 1. Verify Strip */}
             <button
@@ -704,9 +704,9 @@ export default function App() {
                 setCallOpen(false);
                 setStripOpen(true);
               }}
-              className="min-h-15 rounded-2xl hover:bg-sky-50 disabled:opacity-40 text-slate-700 px-1 py-1.5 flex flex-col items-center justify-center gap-1 cursor-pointer disabled:cursor-not-allowed transition"
+              className="min-h-15 rounded-2xl hover:bg-emerald-50 disabled:opacity-40 text-slate-700 px-1 py-1.5 flex flex-col items-center justify-center gap-1 cursor-pointer disabled:cursor-not-allowed transition"
             >
-              <ScanLine className="w-5 h-5 text-sky-600" />
+              <ScanLine className="w-5 h-5 text-emerald-600" />
               <span className="text-[11px] font-bold leading-tight text-center line-clamp-1">
                 {labels.dockVerifyStrip}
               </span>
@@ -722,9 +722,9 @@ export default function App() {
                 setStripOpen(false);
                 setCallOpen(true);
               }}
-              className="min-h-15 rounded-2xl hover:bg-sky-50 disabled:opacity-40 text-slate-700 px-1 py-1.5 flex flex-col items-center justify-center gap-1 cursor-pointer disabled:cursor-not-allowed transition"
+              className="min-h-15 rounded-2xl hover:bg-emerald-50 disabled:opacity-40 text-slate-700 px-1 py-1.5 flex flex-col items-center justify-center gap-1 cursor-pointer disabled:cursor-not-allowed transition"
             >
-              <PhoneCall className="w-5 h-5 text-sky-600" />
+              <PhoneCall className="w-5 h-5 text-emerald-600" />
               <span className="text-[11px] font-bold leading-tight text-center line-clamp-1">
                 {labels.dockMealCall}
               </span>
@@ -740,13 +740,13 @@ export default function App() {
                 setCallOpen(false);
                 setVoiceOpen(true);
               }}
-              className="-mt-6 min-h-18 rounded-3xl bg-gradient-to-b from-sky-500 to-sky-700 hover:from-sky-600 hover:to-sky-800 active:scale-95 disabled:opacity-50 border-4 border-white text-white px-1.5 py-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer disabled:cursor-not-allowed shadow-lg shadow-sky-600/35 animate-mic-ripple transition"
+              className="-mt-6 min-h-18 rounded-3xl bg-gradient-to-b from-emerald-500 to-emerald-700 hover:from-emerald-600 hover:to-emerald-800 active:scale-95 disabled:opacity-50 border-4 border-white text-white px-1.5 py-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer disabled:cursor-not-allowed shadow-lg shadow-emerald-600/35 animate-mic-ripple transition"
               aria-label={labels.dockSpeak}
             >
               <div className="flex items-center gap-1">
-                <span className="w-0.5 h-2.5 bg-sky-200 rounded-full" />
+                <span className="w-0.5 h-2.5 bg-emerald-200 rounded-full" />
                 <Mic className="w-6 h-6 text-white" />
-                <span className="w-0.5 h-2.5 bg-sky-200 rounded-full" />
+                <span className="w-0.5 h-2.5 bg-emerald-200 rounded-full" />
               </div>
               <span className="text-[10px] font-extrabold leading-tight text-center">
                 {labels.dockSpeak}
@@ -759,9 +759,9 @@ export default function App() {
               onClick={() => {
                 rxSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
               }}
-              className="min-h-15 rounded-2xl hover:bg-sky-50 text-slate-700 px-1 py-1.5 flex flex-col items-center justify-center gap-1 cursor-pointer transition"
+              className="min-h-15 rounded-2xl hover:bg-emerald-50 text-slate-700 px-1 py-1.5 flex flex-col items-center justify-center gap-1 cursor-pointer transition"
             >
-              <Camera className="w-5 h-5 text-sky-600" />
+              <Camera className="w-5 h-5 text-emerald-600" />
               <span className="text-[11px] font-bold leading-tight text-center line-clamp-1">
                 {labels.dockScanRx}
               </span>
@@ -776,12 +776,12 @@ export default function App() {
                 }
                 setAuditOpen(true);
               }}
-              className="min-h-15 rounded-2xl hover:bg-sky-50 text-slate-700 px-1 py-1.5 flex flex-col items-center justify-center gap-1 cursor-pointer transition relative"
+              className="min-h-15 rounded-2xl hover:bg-emerald-50 text-slate-700 px-1 py-1.5 flex flex-col items-center justify-center gap-1 cursor-pointer transition relative"
             >
               <div className="relative">
-                <ClipboardList className="w-5 h-5 text-sky-600" />
+                <ClipboardList className="w-5 h-5 text-emerald-600" />
                 {auditEvents.length > 0 && (
-                  <span className="absolute -top-1.5 -right-2 min-w-4 h-4 px-1 rounded-full bg-sky-600 text-white text-[10px] font-bold flex items-center justify-center">
+                  <span className="absolute -top-1.5 -right-2 min-w-4 h-4 px-1 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center">
                     {auditEvents.length}
                   </span>
                 )}

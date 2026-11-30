@@ -58,11 +58,11 @@ export default function DailyTimeline({ prescription, language, onSelectSlot }) 
   return (
     <section
       aria-label="Daily Medication Timeline"
-      className="rounded-3xl border border-sky-200 bg-white p-4 shadow-sm space-y-3"
+      className="rounded-3xl border border-emerald-200 bg-white p-4 shadow-sm space-y-3"
     >
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-bold text-slate-900">{labels.timelineTitle}</h3>
-        <span className="text-xs font-semibold text-sky-700 bg-sky-50 px-2.5 py-0.5 rounded-full border border-sky-100">
+        <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-100">
           {items.length} Meds
         </span>
       </div>
@@ -77,7 +77,7 @@ export default function DailyTimeline({ prescription, language, onSelectSlot }) 
           <path
             d="M 48 22 Q 114 4, 180 20 T 312 18"
             fill="none"
-            stroke="#bae6fd"
+            stroke="#a7f3d0"
             strokeWidth="4"
             strokeLinecap="round"
             strokeDasharray="6 6"
@@ -99,13 +99,13 @@ export default function DailyTimeline({ prescription, language, onSelectSlot }) 
                   isDone
                     ? 'border-emerald-300 bg-emerald-50/90 text-emerald-950'
                     : isPending
-                      ? 'border-sky-300 bg-sky-50/90 text-slate-900 shadow-xs'
+                      ? 'border-emerald-300 bg-emerald-50/90 text-slate-900 shadow-xs'
                       : isBlocked
                         ? 'border-rose-200 bg-rose-50/70 text-rose-950'
                         : 'border-slate-200 bg-slate-50/70 text-slate-500'
                 }`}
               >
-                <div className="w-10 h-10 rounded-full bg-white border border-sky-100 shadow-xs flex items-center justify-center text-base">
+                <div className="w-10 h-10 rounded-full bg-white border border-emerald-100 shadow-xs flex items-center justify-center text-base">
                   <span role="img" aria-hidden="true">
                     {slot.emoji}
                   </span>
@@ -121,7 +121,7 @@ export default function DailyTimeline({ prescription, language, onSelectSlot }) 
                       <span>Done</span>
                     </span>
                   ) : isPending ? (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-700">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700">
                       <Clock className="w-3.5 h-3.5" />
                       <span>{slot.status.count} Due</span>
                     </span>

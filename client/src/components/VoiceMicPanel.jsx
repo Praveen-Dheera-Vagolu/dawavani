@@ -20,6 +20,7 @@ import {
   getCachedAudio,
   setCachedAudio,
   stopCurrentAudio,
+  warmUpSpeech,
 } from '../utils/audioPlayer.js';
 import {
   getLabels,
@@ -183,7 +184,7 @@ export default function VoiceMicPanel({
         spokenText: labels.voiceBackchannel,
         language,
       });
-    }, 220);
+    }, 750);
   }
 
   function handleQueryResult(res, { userText = '', fromCache = false } = {}) {
@@ -275,6 +276,7 @@ export default function VoiceMicPanel({
     { skipBackchannel = false, selectedItemId = null, displayLabel = '' } = {}
   ) {
     if (!activePrescription) return;
+    warmUpSpeech();
     setProcessing(true);
     setMicNotice('');
 
@@ -347,9 +349,32 @@ export default function VoiceMicPanel({
     );
   }
 
+  function formatMicError(errCode) {
+    if (errCode === 'not-allowed' || errCode === 'service-not-allowed') {
+      return langKey === 'te'
+        ? 'మైక్ అనుమతి బ్లాక్ చేయబడింది — బ్రౌజర్ సెట్టింగ్స్‌లో అనుమతి ఇవ్వండి లేదా కింద మందు రంగు నొక్కండి.'
+        : langKey === 'en'
+          ? 'Microphone permission blocked — allow mic access in browser settings, or tap a Pill Color / chip below.'
+          : 'माइक की अनुमति बंद है — ब्राउज़र में माइक चालू करें, या नीचे गोली का रंग / सवाल चुनें।';
+    }
+    if (errCode === 'no-speech') {
+      return langKey === 'te'
+        ? 'మాట వినిపించలేదు — మళ్ళీ ప్రయత్నించండి లేదా కింద మందు రంగు నొక్కండి.'
+        : langKey === 'en'
+          ? 'No speech heard — tap the mic again and speak clearly, or tap a Pill Color / chip below.'
+          : 'आवाज़ नहीं सुनाई दी — फिर से माइक दबाकर बोलें, या नीचे गोली का रंग चुनें।';
+    }
+    return langKey === 'te'
+      ? 'మైక్ ఈ బ్రౌజర్‌లో పనిచేయడం లేదు — కింద మందు రంగు లేదా ప్రశ్న నొక్కండి లేదా టైప్ చేయండి.'
+      : langKey === 'en'
+        ? 'Voice mic unavailable in this browser — tap a Pill Color, Quick-Test Chip, or type your question below.'
+        : 'इस ब्राउज़र में माइक उपलब्ध नहीं है — नीचे गोली का रंग, सवाल चुनें या लिखकर पूछें।';
+  }
+
   async function handleStartMic() {
     if (!activePrescription || processing) return;
 
+    warmUpSpeech();
     stopCurrentAudio();
     setMicNotice('');
     setInterimText('');
@@ -371,9 +396,7 @@ export default function VoiceMicPanel({
         recorderRef.current = recorder;
       } catch {
         setListening(false);
-        setMicNotice(
-          'Microphone unavailable — pick a tablet color or Quick-Test Chip below.'
-        );
+        setMicNotice(formatMicError('not-allowed'));
       }
       return;
     }
@@ -387,19 +410,15 @@ export default function VoiceMicPanel({
         setListening(false);
         dispatchTextQuery(finalText, { skipBackchannel: !finalText });
       },
-      onError: () => {
+      onError: (errCode) => {
         recognizerRef.current = null;
         setListening(false);
-        setMicNotice(
-          'Microphone unavailable — pick a tablet color or Quick-Test Chip below.'
-        );
+        setMicNotice(formatMicError(errCode));
       },
     });
 
     if (!recognizer) {
-      setMicNotice(
-        'Microphone unavailable — pick a tablet color or Quick-Test Chip below.'
-      );
+      setMicNotice(formatMicError('unsupported'));
       return;
     }
 
@@ -410,9 +429,7 @@ export default function VoiceMicPanel({
     } catch {
       recognizerRef.current = null;
       setListening(false);
-      setMicNotice(
-        'Microphone unavailable — pick a tablet color or Quick-Test Chip below.'
-      );
+      setMicNotice(formatMicError('unsupported'));
     }
   }
 

@@ -6,6 +6,31 @@ let playSessionId = 0;
 
 const mealAudioCache = new Map();
 
+if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+  try {
+    window.speechSynthesis.getVoices?.();
+    window.speechSynthesis.addEventListener?.('voiceschanged', () => {
+      window.speechSynthesis.getVoices?.();
+    });
+  } catch {
+    // Ignore speechSynthesis init errors
+  }
+}
+
+/**
+ * Unlocks browser speechSynthesis synchronously on a user gesture
+ * so async responses arriving shortly afterward can still speak cleanly.
+ */
+export function warmUpSpeech() {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  try {
+    window.speechSynthesis.getVoices?.();
+    window.speechSynthesis.resume?.();
+  } catch {
+    // Ignore warmup errors
+  }
+}
+
 /**
  * Retrieves cached TTS audio/text payload for instant replay (<200ms).
  */
@@ -110,6 +135,7 @@ function speakWithBrowserFallback(text, language, sessionId, finishOnce) {
       activeTimer = setTimeout(() => finishOnce(), estimatedMs);
 
       window.speechSynthesis.speak(utterance);
+      window.speechSynthesis.resume?.();
     } catch {
       finishOnce();
     }

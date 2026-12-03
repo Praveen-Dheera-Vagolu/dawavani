@@ -16,6 +16,7 @@ import {
   verifyStripText,
 } from '../utils/api.js';
 import { getLabels } from '../utils/i18n.js';
+import { extractTextFromImage } from '../utils/localOcr.js';
 
 const DEMO_FIXTURES = [
   {
@@ -38,6 +39,7 @@ const DEMO_FIXTURES = [
 export default function StripVerifierModal({
   open,
   onClose,
+  health,
   language,
   activePrescription,
   onPlayAudio,
@@ -45,9 +47,11 @@ export default function StripVerifierModal({
 }) {
   const labels = getLabels(language);
   const [loading, setLoading] = useState(false);
+  const [ocrProgress, setOcrProgress] = useState(0);
   const [foilInput, setFoilInput] = useState('');
   const [result, setResult] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
+  const hasGeminiKey = Boolean(health?.hasGeminiKey);
 
   if (!open) return null;
 
@@ -120,10 +124,40 @@ export default function StripVerifierModal({
     event.target.value = '';
 
     setLoading(true);
+    setOcrProgress(0);
     setErrorMsg('');
 
     try {
-      const res = await verifyStripImage(file, activePrescription.id, language);
+      let res = null;
+      if (hasGeminiKey) {
+        try {
+          res = await verifyStripImage(file, activePrescription.id, language);
+        } catch (err) {
+          if (!err?.payload?.keyMissing) {
+            throw err;
+          }
+        }
+      }
+
+      if (!res) {
+        const { text } = await extractTextFromImage(file, {
+          onProgress: setOcrProgress,
+        });
+        const cleanText = String(text || '').replace(/\s+/g, ' ').trim();
+        if (!cleanText) {
+          setErrorMsg(
+            'Could not read foil print from that image. Try a closer, well-lit photo or type the medicine salt below.'
+          );
+          return;
+        }
+        setFoilInput(cleanText.slice(0, 120));
+        res = await verifyStripText({
+          foilText: cleanText,
+          prescriptionId: activePrescription.id,
+          language,
+        });
+      }
+
       setResult(res);
       if (res?.spokenText || res?.audioBase64) {
         onPlayAudio({
@@ -140,6 +174,7 @@ export default function StripVerifierModal({
       setErrorMsg(err.message || 'Blister strip photo scan failed.');
     } finally {
       setLoading(false);
+      setOcrProgress(0);
     }
   }
 
@@ -282,7 +317,6 @@ export default function StripVerifierModal({
             <input
               type="file"
               accept="image/*"
-              capture="environment"
               onChange={handleStripPhotoUpload}
               disabled={loading || !activePrescription}
               className="hidden"
@@ -292,8 +326,16 @@ export default function StripVerifierModal({
               htmlFor="strip-photo-upload"
               className="w-full min-h-14 rounded-2xl border-2 border-dashed border-emerald-400 bg-emerald-50/70 hover:bg-emerald-100 px-4 py-3 flex items-center justify-center gap-2.5 cursor-pointer transition text-emerald-950 font-bold text-sm"
             >
-              <Camera className="w-5 h-5 text-emerald-600 shrink-0" />
-              <span>{labels.stripUploadBtn || 'Scan Blister Strip Photo'}</span>
+              {loading && ocrProgress > 0 ? (
+                <Loader2 className="w-5 h-5 animate-spin text-emerald-600 shrink-0" />
+              ) : (
+                <Camera className="w-5 h-5 text-emerald-600 shrink-0" />
+              )}
+              <span>
+                {loading && ocrProgress > 0
+                  ? `Reading Blister Strip (${ocrProgress}%)...`
+                  : labels.stripUploadBtn || 'Scan Blister Strip Photo'}
+              </span>
             </label>
           </div>
 

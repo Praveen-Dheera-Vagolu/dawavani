@@ -176,9 +176,12 @@ export function createBrowserSpeechRecognizer({
   }
 
   const recognition = new SpeechRec();
+  const isMobileUa =
+    typeof navigator !== 'undefined' &&
+    /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
   recognition.lang = language;
   recognition.interimResults = true;
-  recognition.continuous = true;
+  recognition.continuous = !isMobileUa;
 
   let debounceTimer = null;
   let accumulatedFinal = '';

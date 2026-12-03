@@ -16,6 +16,10 @@ import {
   submitLocalPrescription,
 } from '../utils/api.js';
 import { getLabels } from '../utils/i18n.js';
+import {
+  extractTextFromImage,
+  parsePrescriptionOcrText,
+} from '../utils/localOcr.js';
 
 const MAX_CANVAS_WIDTH = 1280;
 
@@ -100,6 +104,8 @@ export default function PrescriptionScan({
   const [customFreq, setCustomFreq] = useState('');
   const [customClarity, setCustomClarity] = useState('95');
   const [scanning, setScanning] = useState(false);
+  const [ocrProgress, setOcrProgress] = useState(0);
+  const [ocrPreviewText, setOcrPreviewText] = useState('');
   const [uploadError, setUploadError] = useState('');
   const hasGeminiKey = Boolean(health?.hasGeminiKey);
 
@@ -192,6 +198,8 @@ export default function PrescriptionScan({
     setHasPreviewImage(false);
     setBuilderOpen(false);
     setShowManualForm(false);
+    setOcrProgress(0);
+    setOcrPreviewText('');
     setUploadError('');
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
@@ -234,6 +242,8 @@ export default function PrescriptionScan({
     }
 
     setScanning(true);
+    setOcrProgress(0);
+    setOcrPreviewText('');
     setUploadError('');
 
     try {
@@ -241,33 +251,81 @@ export default function PrescriptionScan({
         canvasRef.current.toBlob(resolve, 'image/jpeg', 0.9)
       );
 
-      const result = await submitLocalPrescription({
-        clinicName: clinicName.trim(),
-        clinicPhone: clinicPhone.trim(),
-        items: null,
-        imageBlob,
-        language,
-      });
+      if (hasGeminiKey && imageBlob) {
+        const result = await submitLocalPrescription({
+          clinicName: clinicName.trim(),
+          clinicPhone: clinicPhone.trim(),
+          items: null,
+          imageBlob,
+          language,
+        });
 
-      if (result?.ok && result?.prescription) {
-        clearBuilder();
-        onNewPrescriptionScanned(result.prescription);
-        if (result.spokenText || result.audioBase64) {
-          onPlayAudio({
-            spokenText: result.spokenText,
-            audioBase64: result.audioBase64,
-            audioMimeType: result.audioMimeType,
-            language,
-          });
+        if (result?.ok && result?.prescription) {
+          clearBuilder();
+          onNewPrescriptionScanned(result.prescription);
+          if (result.spokenText || result.audioBase64) {
+            onPlayAudio({
+              spokenText: result.spokenText,
+              audioBase64: result.audioBase64,
+              audioMimeType: result.audioMimeType,
+              language,
+            });
+          }
+          return;
         }
-        return;
+        if (!result?.keyMissing) {
+          setUploadError(result?.message || result?.error || 'Could not extract medicines from photo.');
+          return;
+        }
       }
 
-      setUploadError(result?.message || result?.error || 'Could not extract medicines from photo.');
+      // Zero-Key On-Device OCR fallback (DPDP-safe in browser)
+      const { text, confidence } = await extractTextFromImage(canvasRef.current, {
+        onProgress: setOcrProgress,
+      });
+      const parsed = parsePrescriptionOcrText(text, confidence);
+
+      if (parsed.items.length > 0) {
+        const saved = await submitLocalPrescription({
+          clinicName: clinicName.trim() || parsed.clinicName,
+          clinicPhone: clinicPhone.trim() || parsed.clinicPhone,
+          items: parsed.items,
+          imageBlob,
+          language,
+        });
+
+        if (saved?.ok && saved?.prescription) {
+          clearBuilder();
+          onNewPrescriptionScanned(saved.prescription);
+          if (saved.spokenText || saved.audioBase64) {
+            onPlayAudio({
+              spokenText: saved.spokenText,
+              audioBase64: saved.audioBase64,
+              audioMimeType: saved.audioMimeType,
+              language,
+            });
+          }
+          return;
+        }
+      }
+
+      if (!clinicName && parsed.clinicName) setClinicName(parsed.clinicName);
+      if (!clinicPhone && parsed.clinicPhone) setClinicPhone(parsed.clinicPhone);
+      setOcrPreviewText(parsed.rawText || '');
+      setShowManualForm(true);
+      setUploadError(
+        isTe
+          ? 'చేతిరాత స్పష్టంగా చదవలేకపోయాము — కింద ఉన్న మందులపై నొక్కి జోడించండి.'
+          : isEn
+            ? 'Could not auto-detect printed medicine names from handwriting — tap quick medicines below or enter manually.'
+            : 'हाथ की लिखावट से दवा का नाम साफ नहीं पढ़ा जा सका — कृपया नीचे से दवाई चुनें या लिखें।'
+      );
     } catch (err) {
-      setUploadError(err.message || 'Prescription scan failed.');
+      setShowManualForm(true);
+      setUploadError(err.message || 'Prescription scan failed. You can add medicines manually below.');
     } finally {
       setScanning(false);
+      setOcrProgress(0);
     }
   }
 
@@ -349,7 +407,6 @@ export default function PrescriptionScan({
             ref={fileInputRef}
             type="file"
             accept="image/*"
-            capture="environment"
             onChange={handleFileChange}
             className="hidden"
             id="rx-photo-upload"
@@ -378,7 +435,11 @@ export default function PrescriptionScan({
         >
           <FilePlus2 className="w-5 h-5 text-emerald-600" />
           <span className="text-xs font-bold text-slate-900 leading-snug">
-            Enter Slip Manually
+            {isTe
+              ? 'చేతితో నమోదు చేయండి'
+              : isEn
+                ? 'Enter Slip Manually'
+                : 'दवाई खुद लिखें'}
           </span>
         </button>
       </div>
@@ -446,7 +507,9 @@ export default function PrescriptionScan({
                 <div className="text-left">
                   <div className="text-base font-bold leading-snug">
                     {scanning
-                      ? 'Reading Doctor Prescription...'
+                      ? ocrProgress > 0
+                        ? `Reading Prescription (${ocrProgress}%)...`
+                        : 'Reading Doctor Prescription...'
                       : labels.confirmScanBtn || 'Read Prescription Photo'}
                   </div>
                   <div className="text-xs font-medium text-emerald-100">
@@ -454,6 +517,15 @@ export default function PrescriptionScan({
                   </div>
                 </div>
               </button>
+
+              {ocrPreviewText && (
+                <div className="rounded-xl bg-emerald-50/70 border border-emerald-200 p-2.5 text-xs text-slate-700">
+                  <div className="font-bold text-emerald-900 mb-1">OCR Read Preview:</div>
+                  <pre className="whitespace-pre-wrap font-sans text-[11px] leading-snug max-h-24 overflow-y-auto">
+                    {ocrPreviewText}
+                  </pre>
+                </div>
+              )}
 
               <button
                 type="button"
@@ -470,136 +542,136 @@ export default function PrescriptionScan({
           {(!hasPreviewImage || showManualForm) && (
             <div className="space-y-3 pt-1">
 
-          {/* Clinic Details */}
-          <div className="grid grid-cols-2 gap-2.5">
-            <input
-              type="text"
-              value={clinicName}
-              onChange={(e) => setClinicName(e.target.value)}
-              placeholder="Clinic Name"
-              className="min-h-11 rounded-xl border border-emerald-200 px-3 text-xs font-semibold text-slate-900 focus:outline-none focus:border-emerald-500"
-            />
-            <input
-              type="text"
-              value={clinicPhone}
-              onChange={(e) => setClinicPhone(e.target.value)}
-              placeholder="Clinic Phone"
-              className="min-h-11 rounded-xl border border-emerald-200 px-3 text-xs font-semibold text-slate-900 focus:outline-none focus:border-emerald-500"
-            />
-          </div>
+              {/* Clinic Details */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <input
+                  type="text"
+                  value={clinicName}
+                  onChange={(e) => setClinicName(e.target.value)}
+                  placeholder="Clinic Name"
+                  className="min-h-11 rounded-xl border border-emerald-200 px-3 text-xs font-semibold text-slate-900 focus:outline-none focus:border-emerald-500"
+                />
+                <input
+                  type="text"
+                  value={clinicPhone}
+                  onChange={(e) => setClinicPhone(e.target.value)}
+                  placeholder="Clinic Phone"
+                  className="min-h-11 rounded-xl border border-emerald-200 px-3 text-xs font-semibold text-slate-900 focus:outline-none focus:border-emerald-500"
+                />
+              </div>
 
-          {/* Quick Indian OPD Medicine Presets */}
-          <div className="space-y-1.5">
-            <div className="text-xs font-bold text-slate-600">
-              Tap to Add Indian OPD Medicines:
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {QUICK_MEDICINE_PRESETS.map((preset) => (
-                <button
-                  key={preset.brand_name}
-                  type="button"
-                  onClick={() => handleAddPreset(preset)}
-                  className="text-xs font-bold bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 px-2.5 py-1.5 rounded-full cursor-pointer"
-                >
-                  + {preset.brand_name}
-                </button>
-              ))}
-            </div>
-          </div>
+              {/* Quick Indian OPD Medicine Presets */}
+              <div className="space-y-1.5">
+                <div className="text-xs font-bold text-slate-600">
+                  Tap to Add Indian OPD Medicines:
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {QUICK_MEDICINE_PRESETS.map((preset) => (
+                    <button
+                      key={preset.brand_name}
+                      type="button"
+                      onClick={() => handleAddPreset(preset)}
+                      className="text-xs font-bold bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 px-2.5 py-1.5 rounded-full cursor-pointer"
+                    >
+                      + {preset.brand_name}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-          {/* Custom Medicine Mini-Form */}
-          <div className="rounded-xl bg-emerald-50/50 border border-emerald-100 p-3 space-y-2">
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                type="text"
-                value={customBrand}
-                onChange={(e) => setCustomBrand(e.target.value)}
-                placeholder="Brand (e.g. Tab Dolo)"
-                className="min-h-10 rounded-lg border border-emerald-200 bg-white px-2.5 text-xs font-medium text-slate-900"
-              />
-              <input
-                type="text"
-                value={customSalt}
-                onChange={(e) => setCustomSalt(e.target.value)}
-                placeholder="Salt (e.g. paracetamol)"
-                className="min-h-10 rounded-lg border border-emerald-200 bg-white px-2.5 text-xs font-medium text-slate-900"
-              />
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              <input
-                type="text"
-                value={customStrength}
-                onChange={(e) => setCustomStrength(e.target.value)}
-                placeholder="650mg"
-                className="min-h-10 rounded-lg border border-emerald-200 bg-white px-2.5 text-xs font-medium text-slate-900"
-              />
-              <select
-                value={customFreq}
-                onChange={(e) => setCustomFreq(e.target.value)}
-                className="min-h-10 rounded-lg border border-emerald-200 bg-white px-2 text-xs font-medium text-slate-900"
-              >
-                <option value="">Timing Omitted</option>
-                <option value="1-0-0">1-0-0 (Morning)</option>
-                <option value="1-0-1">1-0-1 (BD)</option>
-                <option value="0-0-1">0-0-1 (Night)</option>
-                <option value="AC">AC (Before Food)</option>
-              </select>
-              <select
-                value={customClarity}
-                onChange={(e) => setCustomClarity(e.target.value)}
-                className="min-h-10 rounded-lg border border-emerald-200 bg-white px-2 text-xs font-medium text-slate-900"
-              >
-                <option value="95">Clear (95%)</option>
-                <option value="88">LASA Check (88%)</option>
-                <option value="68">Blurry (68%)</option>
-              </select>
-            </div>
-            <button
-              type="button"
-              onClick={handleAddCustomMedicine}
-              className="w-full min-h-10 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add Custom Medicine</span>
-            </button>
-          </div>
-
-          {/* Staged Medicines */}
-          <div className="space-y-1.5">
-            {draftItems.map((item, idx) => (
-              <div
-                key={`${item.brand_name}-${idx}`}
-                className="rounded-xl border border-emerald-100 bg-white px-3 py-2 flex items-center justify-between gap-2 text-xs"
-              >
-                <div className="min-w-0">
-                  <span className="font-bold text-slate-900">{item.brand_name}</span>{' '}
-                  <span className="text-slate-600">({item.salt_name})</span>
+              {/* Custom Medicine Mini-Form */}
+              <div className="rounded-xl bg-emerald-50/50 border border-emerald-100 p-3 space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    value={customBrand}
+                    onChange={(e) => setCustomBrand(e.target.value)}
+                    placeholder="Brand (e.g. Tab Dolo)"
+                    className="min-h-10 rounded-lg border border-emerald-200 bg-white px-2.5 text-xs font-medium text-slate-900"
+                  />
+                  <input
+                    type="text"
+                    value={customSalt}
+                    onChange={(e) => setCustomSalt(e.target.value)}
+                    placeholder="Salt (e.g. paracetamol)"
+                    className="min-h-10 rounded-lg border border-emerald-200 bg-white px-2.5 text-xs font-medium text-slate-900"
+                  />
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <input
+                    type="text"
+                    value={customStrength}
+                    onChange={(e) => setCustomStrength(e.target.value)}
+                    placeholder="650mg"
+                    className="min-h-10 rounded-lg border border-emerald-200 bg-white px-2.5 text-xs font-medium text-slate-900"
+                  />
+                  <select
+                    value={customFreq}
+                    onChange={(e) => setCustomFreq(e.target.value)}
+                    className="min-h-10 rounded-lg border border-emerald-200 bg-white px-2 text-xs font-medium text-slate-900"
+                  >
+                    <option value="">Timing Omitted</option>
+                    <option value="1-0-0">1-0-0 (Morning)</option>
+                    <option value="1-0-1">1-0-1 (BD)</option>
+                    <option value="0-0-1">0-0-1 (Night)</option>
+                    <option value="AC">AC (Before Food)</option>
+                  </select>
+                  <select
+                    value={customClarity}
+                    onChange={(e) => setCustomClarity(e.target.value)}
+                    className="min-h-10 rounded-lg border border-emerald-200 bg-white px-2 text-xs font-medium text-slate-900"
+                  >
+                    <option value="95">Clear (95%)</option>
+                    <option value="88">LASA Check (88%)</option>
+                    <option value="68">Blurry (68%)</option>
+                  </select>
                 </div>
                 <button
                   type="button"
-                  onClick={() =>
-                    setDraftItems((prev) => prev.filter((_, i) => i !== idx))
-                  }
-                  className="p-1 text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
-                  aria-label="Remove item"
+                  onClick={handleAddCustomMedicine}
+                  className="w-full min-h-10 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <Trash2 className="w-4 h-4" />
+                  <Plus className="w-4 h-4" />
+                  <span>Add Custom Medicine</span>
                 </button>
               </div>
-            ))}
-          </div>
 
-          <button
-            type="button"
-            onClick={handleConfirmLocalSave}
-            disabled={scanning}
-            className="w-full min-h-16 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white px-4 py-3 flex items-center justify-center gap-3 cursor-pointer shadow-sm transition"
-          >
-            {scanning ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
-            ) : (
-              <ShieldCheck className="w-5 h-5 text-emerald-100" />
-            )}
+              {/* Staged Medicines */}
+              <div className="space-y-1.5">
+                {draftItems.map((item, idx) => (
+                  <div
+                    key={`${item.brand_name}-${idx}`}
+                    className="rounded-xl border border-emerald-100 bg-white px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <span className="font-bold text-slate-900">{item.brand_name}</span>{' '}
+                      <span className="text-slate-600">({item.salt_name})</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDraftItems((prev) => prev.filter((_, i) => i !== idx))
+                      }
+                      className="p-1 text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+                      aria-label="Remove item"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleConfirmLocalSave}
+                disabled={scanning}
+                className="w-full min-h-16 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white px-4 py-3 flex items-center justify-center gap-3 cursor-pointer shadow-sm transition"
+              >
+                {scanning ? (
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                ) : (
+                  <ShieldCheck className="w-5 h-5 text-emerald-100" />
+                )}
                 <div className="text-left">
                   <div className="text-base font-bold leading-snug">
                     Save & Evaluate Manually
@@ -648,19 +720,17 @@ export default function PrescriptionScan({
                   type="button"
                   onClick={() => handleSelectFixture(rx)}
                   disabled={Boolean(switchingKey)}
-                  className={`animate-card-enter active:scale-[0.98] w-full min-h-18 rounded-2xl p-4 text-left flex items-center justify-between gap-3 transition cursor-pointer ${
-                    isActive
+                  className={`animate-card-enter active:scale-[0.98] w-full min-h-18 rounded-2xl p-4 text-left flex items-center justify-between gap-3 transition cursor-pointer ${isActive
                       ? 'border-2 border-emerald-500 bg-emerald-50/80 shadow-sm'
                       : 'border border-emerald-100 bg-white hover:border-emerald-300 shadow-sm'
-                  }`}
+                    }`}
                 >
                   <div className="flex items-center gap-3 min-w-0 flex-1">
                     <div
-                      className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 text-lg ${
-                        isActive
+                      className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 text-lg ${isActive
                           ? 'bg-emerald-600 text-white'
                           : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                      }`}
+                        }`}
                     >
                       {isBusy ? (
                         <Loader2 className="w-5 h-5 animate-spin" />
@@ -686,11 +756,10 @@ export default function PrescriptionScan({
                       </span>
                     )}
                     <span
-                      className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
-                        hasRiskFlag
+                      className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${hasRiskFlag
                           ? 'bg-rose-50 text-rose-800 border border-rose-200'
                           : 'bg-slate-100 text-slate-700'
-                      }`}
+                        }`}
                     >
                       {items.length} Meds
                     </span>

@@ -32,7 +32,11 @@ import {
   logDose,
   resetPrescriptionDoses,
 } from './utils/api.js';
-import { playSpokenResponse, stopCurrentAudio } from './utils/audioPlayer.js';
+import {
+  playSpokenResponse,
+  stopCurrentAudio,
+  warmUpSpeech,
+} from './utils/audioPlayer.js';
 import {
   buildConsentSpeech,
   buildFullPrescriptionSpeech,
@@ -62,6 +66,7 @@ export default function App() {
   const [auditLoading, setAuditLoading] = useState(false);
   const [resettingAudit, setResettingAudit] = useState(false);
   const [loggingItemId, setLoggingItemId] = useState(null);
+  const [dockHint, setDockHint] = useState('');
   const rxSectionRef = useRef(null);
   const medsSectionRef = useRef(null);
 
@@ -87,6 +92,7 @@ export default function App() {
 
   const handlePlayAudio = useCallback(
     ({ spokenText, audioBase64, audioMimeType, language: overrideLang } = {}) => {
+      warmUpSpeech();
       playSpokenResponse({
         spokenText,
         audioBase64,
@@ -199,6 +205,7 @@ export default function App() {
 
   function handleSelectPrescription(rx) {
     setSafetyAlert(null);
+    setDockHint('');
     setPrescriptions((prev) => {
       const exists = prev.some((p) => p.id === rx.id);
       return exists ? prev.map((p) => (p.id === rx.id ? rx : p)) : [rx, ...prev];
@@ -208,11 +215,25 @@ export default function App() {
 
   function handleNewPrescriptionScanned(newRx) {
     setSafetyAlert(null);
+    setDockHint('');
     setPrescriptions((prev) => [newRx, ...prev.filter((p) => p.id !== newRx.id)]);
     setPendingCaregiverConfirmIds((prev) =>
       prev.includes(newRx.id) ? prev : [...prev, newRx.id]
     );
     setActivePrescriptionId(newRx.id);
+  }
+
+  function requirePrescriptionOrPrompt() {
+    if (activePrescription) return true;
+    const msg = String(language).startsWith('te')
+      ? 'దయచేసి ముందుగా కింద డాక్టర్ చీటీ ఫోటో అప్‌లోడ్ చేయండి లేదా శాంపిల్ చీటీ ఎంచుకోండి.'
+      : String(language).startsWith('en')
+        ? 'Please scan a doctor slip, enter medicines manually, or tap a sample slip below first.'
+        : 'कृपया पहले नीचे डॉक्टर की पर्ची जोड़ें या सैंपल पर्ची चुनें।';
+    setDockHint(msg);
+    rxSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    handlePlayAudio({ spokenText: msg, language });
+    return false;
   }
 
   function handleConfirmCaregiverSchedule() {
@@ -387,33 +408,30 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => handleLanguageSwitch('en-IN')}
-                className={`min-h-9 px-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                  language === 'en-IN'
+                className={`min-h-9 px-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${language === 'en-IN'
                     ? 'bg-white text-emerald-800 shadow-xs'
                     : 'text-white hover:bg-white/15'
-                }`}
+                  }`}
               >
                 EN
               </button>
               <button
                 type="button"
                 onClick={() => handleLanguageSwitch('hi-IN')}
-                className={`min-h-9 px-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                  language === 'hi-IN'
+                className={`min-h-9 px-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${language === 'hi-IN'
                     ? 'bg-white text-emerald-800 shadow-xs'
                     : 'text-white hover:bg-white/15'
-                }`}
+                  }`}
               >
                 हिंदी
               </button>
               <button
                 type="button"
                 onClick={() => handleLanguageSwitch('te-IN')}
-                className={`min-h-9 px-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                  language === 'te-IN'
+                className={`min-h-9 px-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${language === 'te-IN'
                     ? 'bg-white text-emerald-800 shadow-xs'
                     : 'text-white hover:bg-white/15'
-                }`}
+                  }`}
               >
                 తెలుగు
               </button>
@@ -549,6 +567,42 @@ export default function App() {
                     ? 'Upload or take a photo of your doctor slip below, or enter medicines manually to start.'
                     : 'दवाइयों का समय देखने के लिए नीचे डॉक्टर की पर्ची की फोटो अपलोड करें या दवाइयां लिखें।'}
               </p>
+              {dockHint && (
+                <div className="rounded-2xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-bold text-amber-950">
+                  {dockHint}
+                </div>
+              )}
+            </div>
+          )}
+
+          {activePrescription && awaitingCaregiverConfirm && !loadingSamples && (
+            <div className="rounded-2xl border-2 border-emerald-400 bg-emerald-50 p-4 space-y-3 text-slate-900 shadow-sm animate-card-enter">
+              <div className="flex items-start gap-3">
+                <UserCheck className="w-6 h-6 text-emerald-600 shrink-0 mt-0.5" />
+                <div className="space-y-0.5">
+                  <h3 className="text-base font-bold leading-snug">
+                    {labels.caregiverConfirmTitle}
+                  </h3>
+                  <p className="text-sm font-semibold text-slate-700">
+                    {labels.caregiverConfirmDesc}
+                  </p>
+                  <p className="text-xs font-medium text-slate-500">
+                    {labels.caregiverConfirmSub}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleConfirmCaregiverSchedule}
+                className="w-full min-h-16 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-3 flex flex-col items-center justify-center cursor-pointer shadow-sm transition"
+              >
+                <span className="text-base font-bold leading-snug">
+                  {labels.caregiverConfirmBtn}
+                </span>
+                <span className="text-xs font-medium text-emerald-100">
+                  {labels.caregiverConfirmBtnSub}
+                </span>
+              </button>
             </div>
           )}
 
@@ -671,37 +725,6 @@ export default function App() {
                 </button>
               </div>
 
-              {awaitingCaregiverConfirm && (
-                <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-4 space-y-3 text-slate-900 shadow-sm">
-                  <div className="flex items-start gap-3">
-                    <UserCheck className="w-6 h-6 text-emerald-600 shrink-0 mt-0.5" />
-                    <div className="space-y-0.5">
-                      <h3 className="text-base font-bold leading-snug">
-                        {labels.caregiverConfirmTitle}
-                      </h3>
-                      <p className="text-sm font-semibold text-slate-700">
-                        {labels.caregiverConfirmDesc}
-                      </p>
-                      <p className="text-xs font-medium text-slate-500">
-                        {labels.caregiverConfirmSub}
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleConfirmCaregiverSchedule}
-                    className="w-full min-h-16 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-3 flex flex-col items-center justify-center cursor-pointer shadow-sm transition"
-                  >
-                    <span className="text-base font-bold leading-snug">
-                      {labels.caregiverConfirmBtn}
-                    </span>
-                    <span className="text-xs font-medium text-emerald-100">
-                      {labels.caregiverConfirmBtnSub}
-                    </span>
-                  </button>
-                </div>
-              )}
-
               <div className="space-y-3">
                 {(activePrescription.regimen_items || []).map((item) => (
                   <MedicineCard
@@ -727,14 +750,17 @@ export default function App() {
             {/* 1. Verify Strip */}
             <button
               type="button"
-              disabled={!activePrescription}
               onClick={() => {
+                warmUpSpeech();
+                if (!requirePrescriptionOrPrompt()) return;
                 stopCurrentAudio();
                 setVoiceOpen(false);
                 setCallOpen(false);
                 setStripOpen(true);
               }}
-              className="min-h-15 rounded-2xl hover:bg-emerald-50 disabled:opacity-40 text-slate-700 px-1 py-1.5 flex flex-col items-center justify-center gap-1 cursor-pointer disabled:cursor-not-allowed transition"
+              className={`min-h-15 rounded-2xl hover:bg-emerald-50 text-slate-700 px-1 py-1.5 flex flex-col items-center justify-center gap-1 cursor-pointer transition ${
+                !activePrescription ? 'opacity-65' : ''
+              }`}
             >
               <ScanLine className="w-5 h-5 text-emerald-600" />
               <span className="text-[11px] font-bold leading-tight text-center line-clamp-1">
@@ -745,14 +771,17 @@ export default function App() {
             {/* 2. Meal Call */}
             <button
               type="button"
-              disabled={!activePrescription}
               onClick={() => {
+                warmUpSpeech();
+                if (!requirePrescriptionOrPrompt()) return;
                 stopCurrentAudio();
                 setVoiceOpen(false);
                 setStripOpen(false);
                 setCallOpen(true);
               }}
-              className="min-h-15 rounded-2xl hover:bg-emerald-50 disabled:opacity-40 text-slate-700 px-1 py-1.5 flex flex-col items-center justify-center gap-1 cursor-pointer disabled:cursor-not-allowed transition"
+              className={`min-h-15 rounded-2xl hover:bg-emerald-50 text-slate-700 px-1 py-1.5 flex flex-col items-center justify-center gap-1 cursor-pointer transition ${
+                !activePrescription ? 'opacity-65' : ''
+              }`}
             >
               <PhoneCall className="w-5 h-5 text-emerald-600" />
               <span className="text-[11px] font-bold leading-tight text-center line-clamp-1">
@@ -763,14 +792,17 @@ export default function App() {
             {/* 3. Center Hero Mic: Tap to Speak */}
             <button
               type="button"
-              disabled={!activePrescription}
               onClick={() => {
+                warmUpSpeech();
+                if (!requirePrescriptionOrPrompt()) return;
                 stopCurrentAudio();
                 setStripOpen(false);
                 setCallOpen(false);
                 setVoiceOpen(true);
               }}
-              className="-mt-6 min-h-18 rounded-3xl bg-gradient-to-b from-emerald-500 to-emerald-700 hover:from-emerald-600 hover:to-emerald-800 active:scale-95 disabled:opacity-50 border-4 border-white text-white px-1.5 py-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer disabled:cursor-not-allowed shadow-lg shadow-emerald-600/35 animate-mic-ripple transition"
+              className={`-mt-6 min-h-18 rounded-3xl bg-gradient-to-b from-emerald-500 to-emerald-700 hover:from-emerald-600 hover:to-emerald-800 active:scale-95 border-4 border-white text-white px-1.5 py-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer shadow-lg shadow-emerald-600/35 animate-mic-ripple transition ${
+                !activePrescription ? 'opacity-80' : ''
+              }`}
               aria-label={labels.dockSpeak}
             >
               <div className="flex items-center gap-1">
@@ -840,6 +872,7 @@ export default function App() {
         <StripVerifierModal
           open={stripOpen}
           onClose={() => setStripOpen(false)}
+          health={health}
           language={language}
           activePrescription={activePrescription}
           onPlayAudio={handlePlayAudio}

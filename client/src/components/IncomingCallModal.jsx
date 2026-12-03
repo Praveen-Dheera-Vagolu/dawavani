@@ -10,7 +10,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { logDose } from '../utils/api.js';
-import { stopCurrentAudio } from '../utils/audioPlayer.js';
+import { stopCurrentAudio, warmUpSpeech } from '../utils/audioPlayer.js';
 import {
   buildMealCallGreeting,
   getLabels,
@@ -177,10 +177,19 @@ export default function IncomingCallModal({
   function handleListenForHaan() {
     if (!nextItem || isAwaitingCaregiverConfirm || logging) return;
 
+    warmUpSpeech();
     cleanupCallResources();
     stopCurrentAudio();
     setHeardText('');
     setStatusMessage('');
+
+    const isTe = langKey === 'te';
+    const isEn = langKey === 'en';
+    const unavailableMsg = isTe
+      ? 'వాయిస్ గుర్తింపు అందుబాటులో లేదు — కింద ఆకుపచ్చ బటన్ నొక్కండి.'
+      : isEn
+        ? 'Voice recognition unavailable — please tap the green Mark Taken button below.'
+        : 'आवाज़ पहचान उपलब्ध नहीं है — कृपया नीचे हरा बटन दबाइए।';
 
     const recognizer = createBrowserSpeechRecognizer({
       language,
@@ -194,25 +203,23 @@ export default function IncomingCallModal({
           handleConfirmDoseTaken();
         } else {
           setStatusMessage(
-            isTelugu
+            isTe
               ? "దయచేసి 'అవును' చెప్పండి లేదా ఆకుపచ్చ బటన్ నొక్కండి."
-              : "कृपया 'हाँ' बोलिए या नीचे हरा बटन दबाइए।"
+              : isEn
+                ? "Please say 'Yes' or tap the green Mark Taken button below."
+                : "कृपया 'हाँ' बोलिए या नीचे हरा बटन दबाइए।"
           );
         }
       },
       onError: () => {
         recognizerRef.current = null;
         setListeningConfirm(false);
-        setStatusMessage(
-          'Speech recognition unavailable — please tap the green Mark Taken button.'
-        );
+        setStatusMessage(unavailableMsg);
       },
     });
 
     if (!recognizer) {
-      setStatusMessage(
-        'Speech recognition unavailable — please tap the green Mark Taken button.'
-      );
+      setStatusMessage(unavailableMsg);
       return;
     }
 
@@ -223,9 +230,7 @@ export default function IncomingCallModal({
     } catch {
       recognizerRef.current = null;
       setListeningConfirm(false);
-      setStatusMessage(
-        'Speech recognition unavailable — please tap the green Mark Taken button.'
-      );
+      setStatusMessage(unavailableMsg);
     }
   }
 
